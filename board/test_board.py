@@ -399,14 +399,16 @@ class BoardRules(unittest.TestCase):
         agent = replace(ALI, agent=True)
         for refused in (
             lambda: self.board.add_group("lectures AND talks", ALI),
-            lambda: self.board.rename_group("Q", "Another name", ALI),
-            lambda: self.board.remove_group("Q", ALI),
+            lambda: self.board.remove_group("Q", ALI),  # not empty either
             lambda: self.board.remove_group(key, ALI),  # not empty
             lambda: self.board.rename_group("G7", "Another name", ALI),
             lambda: self.board.add(replace(ITEM, section="G7"), ALI),
         ):
             with self.assertRaises(Refused):
                 refused()
+        self.board.rename_group("S", "More books", ALI)  # a group the board started with
+        self.board.remove_group("P", ALI)
+        self.assertEqual((titles()["S"], "P" in titles()), ("More books", False))
         self.board.mark(no, "remove", HASAN)
         with self.assertRaises(Refused):
             self.board.remove_group(key, agent)
@@ -467,6 +469,17 @@ class BoardRules(unittest.TestCase):
         self.assertFalse(self.piece("Q0")["changed"])
         self.board.add_file("Q0", "Q0.md", b"Three", ALI)
         self.assertTrue(self.piece("Q0")["changed"])
+
+    def test_an_open_piece_can_be_kept_for_later(self) -> None:
+        no = self.board.add(ITEM, ALI)
+        self.board.act(no, "later", "", ALI)
+        for action in ("take", "later"):
+            with self.assertRaises(Refused):
+                self.board.act(no, action, "", HASAN)
+        self.board.act(no, "reopen", "", HASAN)
+        self.board.act(no, "take", "", HASAN)
+        with self.assertRaises(Refused):
+            self.board.act(no, "later", "", HASAN)
 
 
 if __name__ == "__main__":

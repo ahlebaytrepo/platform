@@ -22,10 +22,10 @@ SECTIONS = {
     "Q": "The arguments of Allah in the Holy Quran",
     "M": "The arguments of the Prophet (s.a.w.a.) and the Ahlul Bait (a.s.) in the Noble Sunnah",
     "S": "The arguments of Shia scholars in books",
-    "P": "The arguments of Shia scholars on other platforms",
     "A": "Attacks on Shia beliefs",
+    "P": "The arguments of Shia scholars on other platforms",
     "O": "Other questions and finds",
-}  # the groups the board starts with; people add others, G1, G2
+}  # the groups the board starts with; people can rename and remove them, and add others, G1, G2
 ONLY_PEOPLE = ("checked", "reopen", "remove", "bring_back")
 START = 0  # the version number of a piece as roadmap.json has it
 
@@ -144,6 +144,10 @@ def next_state(action: str, state: State, person: Person, names: dict[str, str])
         return check_take(state, person, names)
     if action == "reopen":
         return State("Open")
+    if action == "later":
+        if state.status != "Open":
+            raise Refused(f"Only an open piece can be kept for later. Its status is: {state.status}.")
+        return State("Later")
     if action in ("give_back", "ready", "checked"):
         return holder_step(action, state, person)
     raise Refused("Unknown step.")
@@ -320,8 +324,6 @@ class Board:
     def _own_group(key: str, groups: dict[str, dict[str, Any]]) -> dict[str, Any]:
         if key not in groups or groups[key]["removed"]:
             raise Refused("There is no such group.")
-        if key in SECTIONS:
-            raise Refused("The groups the board started with stay as they are.")
         return groups[key]
 
     def add_group(self, title: str, person: Person) -> str:

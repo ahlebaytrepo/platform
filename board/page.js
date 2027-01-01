@@ -15,9 +15,9 @@ const CHIPS = {
   removed: ['Removed', (p) => p.removed],
 };
 const MY = ['mine', 'sent']; // only for people who are signed in
-const MARKS = { Q: 'quran', M: 'ahlul-bait', S: 'scholars', P: 'platforms', A: 'attacks', O: 'others' }; // addresses such as #quran open a section
+const MARKS = { G1: 'quran', G2: 'ahlul-bait', S: 'scholars', P: 'platforms', A: 'attacks', O: 'others' }; // addresses such as #quran open a section. G1 and G2 are the Holy Quran and Al-Ihtijaaj
 const DID = {
-  take: 'took it', comment: '', note: '', give_back: 'gave it back', ready: 'sent it for checking', checked: 'checked it: done', reopen: 'opened it again',
+  take: 'took it', comment: '', note: '', give_back: 'gave it back', ready: 'sent it for checking', checked: 'checked it: done', reopen: 'opened it again', later: 'kept it for later',
   add: 'added it', edit: 'changed it', restore: 'put back an earlier version', remove: 'removed it', bring_back: 'brought it back', start: 'From the roadmap',
 };
 const WAIT = 15000;
@@ -97,6 +97,7 @@ function steps(piece) {
   if (piece.mine) list.push(checking ? step('checked', 'Checked, it is done', true) : step('ready', 'Ready for checking', true), step('give_back', 'Give it back'));
   else if (!piece.holder && (piece.status === 'Open' || (checking && !piece.my_work))) list.push(step('take', checking ? 'I will check this' : 'I will do this', true));
   list.push(step('comment', 'Add comment'), button('Change the text', () => edit(piece)));
+  if (piece.status === 'Open') list.push(step('later', 'Keep it for later'));
   if (!piece.mine && piece.status !== 'Open') list.push(step('reopen', 'Open it again'));
   if (!piece.holder || piece.mine) list.push(button('Remove', (b) => send(piece.no, `pieces/${piece.no}/remove`, {}, b)));
   return list;
@@ -258,7 +259,7 @@ function draw() {
     const { key, title } = group;
     const openNow = list.filter((p) => p.status === 'Open').length;
     const node = el('details', { className: 'group', id: anchor(key) }, el('summary', {}, title, el('small', { textContent: ` ${list.length}${openNow ? `, ${openNow} open` : ''}` })));
-    foldable(`section ${key}`, node, () => el('div', {}, ...list.map(row), data.you && group.by && !group.removed && aboutGroup(group)), narrowed || list.some((p) => open.has(p.no)));
+    foldable(`section ${key}`, node, () => el('div', {}, ...list.map(row), data.you && !group.removed && aboutGroup(group)), narrowed || list.some((p) => open.has(p.no)));
     const plus = data.you && !group.removed && button('+', () => edit(null, key), 'plus');
     if (plus) Object.assign(plus, { title: 'Add an item here', ariaLabel: `Add an item to: ${title}` });
     return el('div', { className: 'with-plus' }, node, plus);
@@ -266,10 +267,10 @@ function draw() {
   if (!groups.length) $('lists').append(el('p', { textContent: 'Nothing matches. Try another word, or clear the filters.' }));
 }
 
-// Under the items of a group that a person added
+// Under the items of a group
 function aboutGroup(group) {
   const empty = !data.pieces.some((p) => p.section === group.key && !p.removed);
-  return el('div', { className: 'steps' }, el('small', { textContent: `Group added by ${group.by}` }), button('Rename this group', () => nameGroup(group), 'plain'), empty && button('Remove this group', (b) => send('', `groups/${group.key}/remove`, {}, b), 'plain'));
+  return el('div', { className: 'steps' }, group.by && el('small', { textContent: `Group added by ${group.by}` }), button('Rename this group', () => nameGroup(group), 'plain'), empty && button('Remove this group', (b) => send('', `groups/${group.key}/remove`, {}, b), 'plain'));
 }
 
 let naming = null; // the group in the small form, or null for a new one
