@@ -93,12 +93,12 @@ def make(board: Board, access: Access, person_of: Callable[[str], Person | None]
     async def from_books(asked: Coroutine[Any, Any, dict[str, Any]]) -> dict[str, Any]:
         try:
             return await asked
-        except (books.NotFound, books.Unavailable) as error:
+        except (books.NotFound, books.Unavailable, books.BadPattern) as error:
             raise ToolError(str(error)) from error
 
     @server.tool(annotations=READ)
     async def find_book(title: Annotated[str, Field(description="Words of the title or the author, in Arabic or English, such as مجمع البيان or al-Mizan", min_length=2, max_length=100)]) -> dict[str, Any]:
-        """Find a book held page by page, to read it with read_page. Use it when you have a book, volume and page, or search_library does not give the book you need."""
+        """Find a book held page by page, to read it with read_page. The dictionaries, such as Lisaan al-Arab, are among them. Use it when you have a book, volume and page, or search_library does not give the book you need."""
         me()  # only for people on the list
         return await from_books(books.find(title))
 
@@ -111,6 +111,17 @@ def make(board: Board, access: Access, person_of: Callable[[str], Person | None]
         """Read one page of a book by volume and page, with its citation, and its permanent url or its edition. The text can run on to the next page. Page numbers differ between editions: name the edition when you cite."""
         me()
         return await from_books(books.read(book, volume, page))
+
+    @server.tool(annotations=READ)
+    async def grep_books(
+        pattern: Annotated[str, Field(description="A ripgrep regular expression, such as فساد التقليد or برهان.{0,60}التمانع . Write it without vowel marks. Latin letters match in either case", min_length=2, max_length=200)],
+        book: Annotated[list[str] | None, Field(description="Numbers from find_book, to search only these. Leave it out to search every book", max_length=20)] = None,
+        limit: Annotated[int, Field(ge=1, le=100)] = 30,
+        start: Annotated[int, Field(description="Skip this many matches", ge=0, le=5000)] = 0,
+    ) -> dict[str, Any]:
+        """Grep the words inside the books: every page of the books that find_book gives. A line is a paragraph, so a pattern does not run from one page to the next. Gives how many lines match in each book, and each match with its volume and page."""
+        me()
+        return await from_books(books.grep(pattern, book or [], limit, start))
 
     @server.tool(annotations=READ, structured_output=False)
     async def search_library(
