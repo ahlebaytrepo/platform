@@ -96,7 +96,7 @@ def make(board: Board, access: Access, person_of: Callable[[str], Person | None]
             raise ToolError(str(error)) from error
 
     @server.tool(annotations=READ)
-    async def find_book(title: Annotated[str, Field(description="Words of the title or the author, in Arabic, such as مجمع البيان", min_length=2, max_length=100)]) -> dict[str, Any]:
+    async def find_book(title: Annotated[str, Field(description="Words of the title or the author, in Arabic or English, such as مجمع البيان or al-Mizan", min_length=2, max_length=100)]) -> dict[str, Any]:
         """Find a book held page by page, to read it with read_page. Use it when you have a book, volume and page, or search_library does not give the book you need."""
         me()  # only for people on the list
         return await from_books(books.find(title))
@@ -107,7 +107,7 @@ def make(board: Board, access: Access, person_of: Callable[[str], Person | None]
         page: Annotated[int, Field(ge=0, le=100_000)],
         volume: Annotated[int, Field(description="1 for a book in one volume", ge=0, le=999)] = 1,
     ) -> dict[str, Any]:
-        """Read one page of a book by volume and page, with its citation and permanent url. The text can run on to the next page."""
+        """Read one page of a book by volume and page, with its citation, and its permanent url or its edition. The text can run on to the next page. Page numbers differ between editions: name the edition when you cite."""
         me()
         return await from_books(books.read(book, volume, page))
 
