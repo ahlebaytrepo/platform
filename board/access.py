@@ -43,6 +43,8 @@ APPS = {
     "https://claude.com/api/mcp/auth_callback": "Claude",
     "https://chatgpt.com/connector_platform_oauth_redirect": "ChatGPT",
     "https://grok.com/connectors-oauth-exchange-code/": "Grok",
+    # Grok Bot and the web agents of Cursor share it: https://docs.grok.com/build/agents-window/mcp
+    "https://www.cursor.com/agents/mcp/oauth/callback": "Grok Bot or Cursor",
 }
 CHATGPT_BY_CONNECTOR = re.compile(r"https://chatgpt\.com/connector/oauth/[A-Za-z0-9_-]{1,100}")  # its other address: each connector has its own
 # Other Google developers share this site, each under an id of their own. Gemini uses this beginning for a person's own connectors; the id of a Google project cannot have a "_" in it
