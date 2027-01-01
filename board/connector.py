@@ -98,7 +98,7 @@ def make(board: Board, access: Access, person_of: Callable[[str], Person | None]
 
     @server.tool(annotations=READ)
     async def find_book(title: Annotated[str, Field(description="Words of the title or the author, in Arabic or English, such as مجمع البيان or al-Mizan", min_length=2, max_length=100)]) -> dict[str, Any]:
-        """Find a book held page by page, to read it with read_page. Use it when you have a book, volume and page, or search_library does not give the book you need."""
+        """Find a book held page by page, to read it with read_page. The dictionaries, such as Lisaan al-Arab, are among them. Use it when you have a book, volume and page, or search_library does not give the book you need."""
         me()  # only for people on the list
         return await from_books(books.find(title))
 

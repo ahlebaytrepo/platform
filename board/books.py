@@ -18,7 +18,6 @@ BOOKS = os.environ.get("CHECKLIST_BOOKS", "https://hadith.ahlebaytrepo.com")
 SECONDS = 25
 MOST = 20
 OPENITI = os.environ.get("CHECKLIST_OPENITI", "")  # a SQLite file with the tables books, names and pages
-COPY = re.compile(r"w\d{5}-\d{1,3}")  # the number of a book from OpenITI
 NUMBER = re.compile(r"\d{1,9}|w\d{5}-\d{1,3}")
 # One file a book, one line a paragraph: "volume:page:text", the text folded by SAME. Made by book_texts.py.
 TEXTS = os.environ.get("CHECKLIST_TEXTS", "")
@@ -102,7 +101,7 @@ async def find(words: str) -> dict[str, Any]:
 
 
 def read_copy(book: str, volume: int, page: int) -> dict[str, Any]:
-    """A page of an OpenITI book, with the edition it belongs to."""
+    """A page of a book from the board's own file (OpenITI, or a dictionary of Noor), with its edition."""
     about = rows("SELECT title_ar, author_ar, edition, numbering, source FROM books WHERE book = ?", book)
     if not about:
         raise NotFound("There is no such book. Get its number from find_book.")
@@ -113,11 +112,15 @@ def read_copy(book: str, volume: int, page: int) -> dict[str, Any]:
         has = "; ".join(f"volume {r['volume']}: pages {r['low']} to {r['high']}" for r in ranges)
         raise NotFound(f"This copy has no volume {volume} page {page}. It has {has}. Some pages inside these ranges may be missing.")
     checked = "The copy says its pages follow the print." if numbering == "those of the print" else "The copy does not say whether its pages follow the print: check before you quote a page number."
+    noor = source == "Noor"
+    note = f"Volume and page are those of this edition; another edition differs. {checked} This is a typed copy, not a scan."
+    if noor:
+        note = "Volume and page are those of Noor's copy; the edition is not recorded, so say so when you cite. This is a typed copy, not a scan."
     return {
         "citation": f"{title}، {author}، ج {volume}، ص {page}",
         "edition": edition,
-        "source": f"OpenITI {source} (CC BY-NC-SA 4.0)",
-        "note": f"Volume and page are those of this edition; another edition differs. {checked} This is a typed copy, not a scan.",
+        "source": "Noor" if noor else f"OpenITI {source} (CC BY-NC-SA 4.0)",
+        "note": note,
         "parts": [{"heading": "", "kind": "MainText", "text": found[0]["text"]}],
     }
 
@@ -134,7 +137,7 @@ async def held(book: str) -> str:
 
 
 async def read(book: str, volume: int, page: int) -> dict[str, Any]:
-    if COPY.fullmatch(book):
+    if rows("SELECT 1 FROM books WHERE book = ?", book):
         return read_copy(book, volume, page)
     if not re.fullmatch(r"\d{1,9}", book):
         raise NotFound("A book is a number, such as 01913. Get it from find_book.")
