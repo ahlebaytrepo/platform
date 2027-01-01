@@ -136,6 +136,8 @@ class Keys(unittest.TestCase):
                         "http://chatgpt.com/connector_platform_oauth_redirect", "https://chatgpt.com/", "https://chatgpt.com/connector/oauth/", "https://chatgpt.com/connector/oauth/a/b", "https://chatgpt.com/connector/oauth/a?next=//evil.example",
                         "https://chatgpt.com/connector/oauth/a%2F..%2Fb", "https://chatgpt.com.evil.example/connector/oauth/a", "https://chatgpt.com@evil.example/connector/oauth/a", "https://evil.example/https://chatgpt.com/connector/oauth/a",
                         "https://grok.com/connectors-oauth-exchange-code", "https://grok.com/connectors-oauth-exchange-code/x", "https://grok.com:8443/connectors-oauth-exchange-code/", "https://www.grok.com/connectors-oauth-exchange-code/",
+                        "https://cursor.com/agents/mcp/oauth/callback", "https://www.cursor.com/agents/mcp/oauth/callback/", "https://www.cursor.com/agents/mcp/oauth/callback?next=//evil.example",
+                        "https://www.cursor.com.evil.example/agents/mcp/oauth/callback", "cursor://anysphere.cursor-mcp/oauth/callback",
                         "https://oauth-redirect.googleusercontent.com/r/some-project", "https://oauth-redirect.googleusercontent.com/r/user-bound-custom-mcp-1", "https://oauth-redirect.googleusercontent.com/r/some-project/user_bound_custom-mcp-1",
                         GEMINI[0] + "/../some-project", GEMINI[0] + "?x=1", GEMINI[0] + "%2F..", "https://oauth-redirect-other.googleusercontent.com/r/user_bound_custom-mcp-1", "https://oauth-redirect.googleusercontent.com.evil.example/r/user_bound_custom-mcp-1",
                         "https://oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-"):  # fmt: skip
