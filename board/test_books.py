@@ -1,5 +1,6 @@
 """Finding a book and reading its page, without a server."""
 import asyncio
+import shutil
 import sqlite3
 import tempfile
 import unittest
@@ -38,6 +39,19 @@ class Books(unittest.TestCase):
     def test_only_a_number_is_a_book(self) -> None:
         with self.assertRaises(books.NotFound):
             asyncio.run(books.read("../x", 1, 1))
+
+    @unittest.skipUnless(shutil.which("rg"), "needs ripgrep")
+    def test_grep_ignores_vowel_marks_and_says_where(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            Path(folder, "01913.txt").write_text("7:71:و في هذا دلالة على فساد التقليد\n7:72:شيء آخر\n", encoding="utf-8")
+            with patch.object(books, "TEXTS", folder):
+                found = asyncio.run(books.grep("فَسَاد.{0,3}التقليد", [], 10, 0))
+                self.assertEqual((found["matching_lines"], found["matches"][0]["page"], found["books"][0]["title"]), (1, 71, "مجمع البيان"))
+                self.assertEqual(asyncio.run(books.grep("فساد", ["01913"], 10, 0))["matching_lines"], 1)
+                with self.assertRaises(books.BadPattern):
+                    asyncio.run(books.grep("(", [], 10, 0))
+                with self.assertRaises(books.NotFound):
+                    asyncio.run(books.grep("فساد", ["../etc"], 10, 0))
 
     def test_openiti_books_are_found_by_english_name_and_name_their_edition(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

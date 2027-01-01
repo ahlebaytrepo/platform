@@ -1,9 +1,14 @@
 """The books of Ahlebayt Repo's hadith site, page by page, and, where CHECKLIST_OPENITI names the file, more books from OpenITI. Nothing about who asks is sent."""
+import json
 import os
 import re
 import sqlite3
+import subprocess
+import threading
 import unicodedata
+from collections import Counter
 from contextlib import closing
+from pathlib import Path
 from typing import Any
 
 import anyio
@@ -14,9 +19,16 @@ SECONDS = 25
 MOST = 20
 OPENITI = os.environ.get("CHECKLIST_OPENITI", "")  # a SQLite file with the tables books, names and pages
 COPY = re.compile(r"w\d{5}-\d{1,3}")  # the number of a book from OpenITI
+NUMBER = re.compile(r"\d{1,9}|w\d{5}-\d{1,3}")
+# One file a book, one line a paragraph: "volume:page:text", the text folded by SAME. Made by book_texts.py.
+TEXTS = os.environ.get("CHECKLIST_TEXTS", "")
+GREP_SECONDS = 20
+GREP_MOST = 5000  # matching lines counted; past this the pattern is too wide
+AROUND = 100  # letters shown on each side of a match
+greps = threading.BoundedSemaphore(2)  # each one uses every processor
 
 # Arabic and Persian spellings of the same letter, and marks that are often left out.
-SAME = str.maketrans("أإآٱىیئکةۀؤ", "اااايييكههو", "\u064b\u064c\u064d\u064e\u064f\u0650\u0651\u0652\u0653\u0654\u0655\u0670\u0640\u200c")
+SAME = str.maketrans("أإآٱىیئکةۀؤ", "اااايييكههو", "\u064b\u064c\u064d\u064e\u064f\u0650\u0651\u0652\u0653\u0654\u0655\u0670\u0640\u200b\u200c\u200d\u200e\u200f\ufeff" + "".join(map(chr, range(0x06D6, 0x06EE))))
 
 
 class NotFound(Exception):
@@ -134,4 +146,74 @@ async def read(book: str, volume: int, page: int) -> dict[str, Any]:
         "url": f"{BOOKS}/{book}/{volume}/{page}",
         "note": "Volume and page are those of this copy; another edition can differ.",
         "parts": [{"heading": s["toc_title"], "kind": s["text_type"], "text": "\n".join(p["text"].strip() for p in s["paragraphs"])} for s in found["stories"]],
+    }
+
+
+class BadPattern(Exception):
+    """The pattern cannot be searched. The message is shown to the agent."""
+
+
+def matches(pattern: str, files: list[Path]) -> tuple[list[tuple[str, int, int, str]], bool]:
+    """(book, volume, page, the words around) for each matching line, and whether there were more than we count."""
+    command = ["rg", "--json", "--ignore-case", "--no-config", "--regexp", pattern.translate(SAME), "--", *map(str, files)]
+    found: list[tuple[str, int, int, str]] = []
+    with greps, subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as run:
+        late = threading.Event()
+        def stop() -> None:
+            late.set()
+            run.kill()
+
+        timer = threading.Timer(GREP_SECONDS, stop)
+        timer.start()
+        try:
+            assert run.stdout and run.stderr
+            for raw in run.stdout:
+                message = json.loads(raw)
+                if message["type"] != "match":
+                    continue
+                data = message["data"]
+                line = data["lines"]["text"].encode()
+                volume, page, _ = line.split(b":", 2)
+                start, end = data["submatches"][0]["start"], data["submatches"][0]["end"]
+                head = len(volume) + len(page) + 2
+                before = line[head:start].decode(errors="ignore")[-AROUND:]
+                after = line[end:].decode(errors="ignore")[:AROUND]
+                found.append((Path(data["path"]["text"]).stem, int(volume), int(page), f"{before}{line[start:end].decode(errors='ignore')[:3 * AROUND]}{after}".strip()))
+                if len(found) >= GREP_MOST:
+                    run.kill()
+                    return found, True
+            errors = run.stderr.read().decode(errors="replace")
+        finally:
+            timer.cancel()
+    if late.is_set():
+        raise BadPattern("This search took too long. Use a narrower pattern, or name the books.")
+    if run.returncode == 2 and not found:
+        raise BadPattern(f"ripgrep did not accept the pattern: {errors[:300]}")
+    return found, False
+
+
+async def titles() -> dict[str, str]:
+    known = {r["book"]: r["title_ar"] for r in rows("SELECT book, title_ar FROM books")}
+    return known | {b["bid"]: b["title_ar"] for b in await listed()}
+
+
+async def grep(pattern: str, numbers: list[str], limit: int, start: int) -> dict[str, Any]:
+    folder = Path(TEXTS)
+    if not TEXTS or not folder.is_dir():
+        raise Unavailable("Searching inside the books is not set up on this server. Tell your person.")
+    if any(not NUMBER.fullmatch(n) for n in numbers):
+        raise NotFound("A book is a number from find_book.")
+    files = [folder / f"{n}.txt" for n in numbers] or [folder]
+    if missing := [f.stem for f in files if not f.exists()]:
+        raise NotFound(f"There is no text of {', '.join(missing)}. Get the number from find_book.")
+    found, more = await anyio.to_thread.run_sync(matches, pattern, files)
+    found.sort(key=lambda m: m[:3])
+    names = await titles()
+    each = Counter(m[0] for m in found)
+    return {
+        "matching_lines": f"more than {GREP_MOST}; narrow the pattern or name the books" if more else len(found),
+        "books": [{"book": b, "title": names.get(b, ""), "lines": n} for b, n in each.most_common(30)],
+        "books_with_matches": len(each),
+        "matches": [{"book": b, "title": names.get(b, ""), "volume": v, "page": p, "text": t} for b, v, p, t in found[start:start + limit]],
+        "note": "Vowel marks are removed and letters typed two ways are made one, so do not quote from here: read the page with read_page.",
     }

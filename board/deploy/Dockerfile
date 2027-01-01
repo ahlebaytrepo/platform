@@ -1,6 +1,8 @@
 # Built from the root of the release repository, so that the pieces come from the published roadmap.
 ARG BASE=python:3.13-slim
 FROM ${BASE}
+# ripgrep searches the texts of the books
+RUN apt-get update && apt-get install -y --no-install-recommends ripgrep && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY checklist/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
