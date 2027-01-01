@@ -157,7 +157,7 @@ def matches(pattern: str, files: list[Path]) -> tuple[list[tuple[str, int, int, 
     """(book, volume, page, the words around) for each matching line, and whether there were more than we count."""
     command = ["rg", "--json", "--ignore-case", "--no-config", "--regexp", pattern.translate(SAME), "--", *map(str, files)]
     found: list[tuple[str, int, int, str]] = []
-    with greps, subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as run:
+    with greps, subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as run:  # noqa: S603 (no shell; the pattern follows --regexp and the paths are checked)
         late = threading.Event()
         def stop() -> None:
             late.set()
@@ -166,7 +166,8 @@ def matches(pattern: str, files: list[Path]) -> tuple[list[tuple[str, int, int, 
         timer = threading.Timer(GREP_SECONDS, stop)
         timer.start()
         try:
-            assert run.stdout and run.stderr
+            if run.stdout is None or run.stderr is None:
+                raise Unavailable("ripgrep did not start. Tell your person.")
             for raw in run.stdout:
                 message = json.loads(raw)
                 if message["type"] != "match":
