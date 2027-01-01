@@ -62,6 +62,10 @@ class WhatItMakes(SampleSite):
         self.assertIn('<a href="https://library.example/1">Sample Book of Lamps</a>', page)
         self.assertIn('<a href="/articles/lamps/">Read the full overview</a>', page)
 
+    def test_an_article_gets_the_script_that_opens_its_pictures_larger(self) -> None:
+        self.assertIn('<script src="/article.js', self.page("articles/lamps"))
+        self.assertTrue((self.out / "article.js").exists())
+
     def test_the_progress_marks_stay_off_the_site(self) -> None:
         self.assertNotIn('class="marks"', self.page("key-books") + self.page("chapters/first"))
 
