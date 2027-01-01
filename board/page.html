@@ -38,7 +38,7 @@
 #take-part summary{cursor:pointer;color:var(--mark);padding:8px 0;font-weight:700}#take-part .copy{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}#take-part .copy code{flex:1 1 220px;background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:10px 12px;user-select:all}#take-part code{overflow-wrap:anywhere}#take-part li{margin-top:8px}
 .version{border-top:1px solid var(--rule);padding:8px 0}
 #message:not(:empty){position:sticky;top:0;z-index:1;background:var(--tint);border-inline-start:5px solid var(--mark);padding:10px 14px;margin-top:14px}
-dialog{width:min(560px,calc(100vw - 24px));border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);padding:18px}
+dialog.read:not([open]){display:none}dialog.read[open]{display:block}dialog{width:min(560px,calc(100vw - 24px));border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);padding:18px}
 dialog::backdrop{background:rgba(0,0,0,.5)}
 .kalam dialog form{display:grid;gap:12px;border:0;padding:0;margin:12px 0 0}
 </style>
@@ -80,7 +80,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <h2>About this board</h2>
 <p>The plan for gathering the arguments of Kalam from their sources, to reach one clear Shia position on each question. It grows as people work on it.</p>
 <h3>How the work is built up</h3>
-<p>The work goes book by book: one person takes a part of a book, and records every argument in it, on any topic. The topics then come out of the books. There are four steps, and the plan is to index all of them over time.</p>
+<p>The work goes book by book: one person takes a part of a book, and records every argument in it, on any topic. The topics then come out of the books; until then they wait at the end of the board. There are four steps, and the plan is to index all of them over time.</p>
 <ol>
 <li><b><a href="#quran">The arguments of Allah</a></b> in the Holy Quran.</li>
 <li><b><a href="#ahlul-bait">The arguments of the Prophet (s.a.w.a.) and the Ahlul Bait (a.s.)</a></b> in the Noble Sunnah.</li>
