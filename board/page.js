@@ -250,7 +250,9 @@ function draw() {
   const found = data.pieces.filter((p) => fits(p) || (p.no === acted && (chip === 'removed' || !p.removed)));
   const narrowed = chip !== 'all' || ['q', 'section', 'kind', 'by', 'with'].some((id) => $(id).value);
   $('count').textContent = narrowed ? `${found.length} of ${data.pieces.filter((p) => !p.removed).length} shown` : '';
-  const groups = data.groups.map((g) => [g, found.filter((p) => p.section === g.key)]).filter(([g, list]) => list.length || (!narrowed && !g.removed));
+  const added = (g) => /^G\d+$/.test(g.key); // groups that people added, such as a book to index, come first
+  const ordered = [...data.groups.filter(added), ...data.groups.filter((g) => !added(g))];
+  const groups = ordered.map((g) => [g, found.filter((p) => p.section === g.key)]).filter(([g, list]) => list.length || (!narrowed && !g.removed));
   $('add-group').hidden = !data.you || narrowed;
   $('lists').replaceChildren(...groups.map(([group, list]) => {
     const { key, title } = group;
