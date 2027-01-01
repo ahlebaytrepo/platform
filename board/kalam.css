@@ -1,0 +1,19 @@
+.unchecked{background:var(--tint);border-inline-start:5px solid light-dark(#7c1f33,#d9788d);padding:10px 14px;border-radius:4px}
+.kalam h3{font-size:20px;border:0;padding:0;margin-top:22px}.kalam small{font-size:15px;color:var(--dim)}
+.kalam .more{padding:12px 0 0;grid-template-columns:1fr}
+.kalam .books{list-style:none;padding:0;margin:4px 0 0}.books li{padding:8px 0;border-bottom:1px solid var(--rule)}.kalam .books li{margin:0}.books small{display:block}
+.kalam .topics,.topics ul{list-style:none;padding:0;margin:0}.topics ul{padding-inline-start:18px}.kalam .topics li{margin:0;padding:9px 0}.topics ul li:last-child{padding-bottom:0}
+.thread{border-bottom:1px solid var(--rule)}.thread>summary{cursor:pointer;padding:11px 0;font-weight:700}
+.thread article{border-inline-start:4px solid light-dark(#7c1f33,#d9788d);padding-inline-start:12px;margin:16px 0;scroll-margin-top:12px}.thread article.bakri{border-color:var(--mark)}
+.thread article:target{background:var(--tint)}.kalam article p{margin-top:4px}.kind{font-size:15px;font-weight:700}
+article summary{cursor:pointer;color:var(--mark);font-size:15px;padding:8px 0}
+.near{display:grid;gap:4px;margin-top:28px}.near a{padding:10px 0}
+.kalam blockquote{margin:14px 0 0;padding-inline-start:14px;border-inline-start:3px solid var(--rule)}
+.kalam form{margin-top:16px}
+.kalam blockquote [lang=ar]{display:block}
+@media(max-width:600px){.kalam td,.kalam th{padding-right:10px}.kalam table:has(th:nth-child(4)){min-width:560px}}
+.kalam .pieces,.kalam .layers{list-style:none;padding:0;margin:6px 0 0}.pieces li{display:grid;grid-template-columns:3em minmax(0,1fr) auto;gap:2px 12px;padding:9px 0;border-bottom:1px solid var(--rule);scroll-margin-top:12px}.kalam .pieces li{margin:0}.pieces small,.layers small{display:block}.pieces li:target{background:var(--tint)}
+.pieces span{font-size:15px;color:var(--dim)}.pieces .open-piece{color:var(--mark);font-weight:700}.pieces.finds li{grid-template-columns:5.5em minmax(0,1fr)}
+.kalam .layers{counter-reset:layer}.kalam .layers li{counter-increment:layer;position:relative;padding:0 0 16px 46px;margin:0}.layers li::before{content:counter(layer);position:absolute;inset-inline-start:0;top:2px;width:30px;height:30px;border-radius:50%;background:var(--cloth);color:var(--on);text-align:center;line-height:30px;font-weight:700}.layers li:not(:last-child)::after{content:"";position:absolute;inset-inline-start:14px;top:32px;bottom:-2px;border-inline-start:2px solid var(--rule)}
+.kalam .ways{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));padding-top:0}
+.kalam .download{display:inline-block;padding:12px 22px;background:var(--cloth);color:var(--on);border-radius:6px;font-weight:700;text-decoration:none}.download:hover{text-decoration:underline}

@@ -1,0 +1,27 @@
+  # An example for docker compose. Put your own values in the places marked with < >.
+  kalam-checklist:
+    build:
+      context: .
+      dockerfile: checklist/Dockerfile
+    restart: unless-stopped
+    expose:
+      - "8000"
+    environment:
+      # public values: every page that uses Firebase shows them
+      FIREBASE_API_KEY: "<web key of your Firebase project>"
+      FIREBASE_PROJECT: "<your-project>"
+      FIREBASE_AUTH_DOMAIN: "<your-project>.firebaseapp.com"
+      CHECKLIST_ROADMAP: /app/roadmap.json
+      CHECKLIST_PEOPLE: /data/people.json
+      CHECKLIST_DATABASE: /data/board.db
+      CHECKLIST_AGENTS: /data/agents.db
+      CHECKLIST_ADDRESS: "https://<your site>"
+    volumes:
+      # who may take part, and the saved steps: only on the server, never in a repository
+      - <a folder on the server>:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/kalam/checklist/roadmap.json', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s

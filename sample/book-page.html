@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sample Library: Key Books</title>
+<link rel="stylesheet" href="fonts.css">
+<style>/* pages/src/key-books.css goes here */</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-copy" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/></symbol><symbol id="i-preface" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/></symbol><symbol id="i-contents" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/></symbol><symbol id="i-index" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/></symbol></svg>
+<div class="strip"><a href="#top">Key Books</a><input id="q" type="search" form="find" autocomplete="off" aria-label="Search title or author" placeholder="Search title or author"></div>
+<header class="cover" id="top"><div>
+<div><h1>Sample Library: Key Books</h1>
+<p>A made-up list of books, for trying out changes to the code.</p></div>
+<nav class="stack" aria-label="Chapters"><a class="c0" href="#first" style="--w:100%"><span>1. First chapter<small>Shia 3 · Bakri 1</small><em aria-hidden="true"><i class="shia" style="flex:3"></i><i class="bakri" style="flex:1"></i></em></span><b>4</b></a><a class="c1" href="#second" style="--w:25%"><span>2. Second chapter<small>Bakri 1</small><em aria-hidden="true"><i class="bakri" style="flex:1"></i></em></span><b>1</b></a><a class="c2" href="#articles" style="--w:25%"><span>4. Research articles</span><b>1</b></a></nav>
+</div></header>
+<main>
+<div class="wrap">
+<div class="key">
+<button type="button" data-show=""><b>5</b>books listed</button>
+<button type="button" data-show="key"><b>2</b>key books</button>
+<button type="button" data-show="held"><b>2</b>with the full text</button>
+<button type="button" data-show="scan"><b>1</b>only as scans</button>
+<button type="button" data-show="prefaces"><b>1</b>with the preface summarized</button>
+<button type="button" data-show="unfound"><b>2</b>not found</button>
+</div>
+<div class="intro" style="padding-block:28px"><div><h2>How to read an entry</h2>
+<ul><li><b>Tags:</b> school, type and language.</li><li><b>Copy, Preface, Contents, Index:</b> how far the work on the book has come.</li></ul></div></div>
+<form id="find"><label for="school">School<select id="school"><option value="">All</option><option value="shia">Shia</option><option value="bakri">Bakri</option></select></label>
+<label for="held">Show<select id="held"><option value="">All</option><option value="key">Key books</option><option value="held">Held as text</option><option value="scan">Held only as PDF scans</option><option value="prefaces">Preface summarized</option><option value="unfound">Not found</option></select></label>
+<output id="n" for="q school held"></output></form>
+</div>
+<section class="chapter" id="first"><header><h2>1. First chapter</h2><p>Made-up books of the first kind.</p><p class="count">4 entries, 2 held</p></header><div class="prose"><p>An introduction to the chapter, also made up.</p></div><div class="group" id="first-shia" data-in="First chapter Shia"><h3>Shia <small>2</small></h3><div class="entries"><article data-school="shia" data-kind="book" data-state="total key held"><h4>Sample Book of Lamps <bdi lang="ar" dir="rtl">كتاب المصابيح</bdi> <span class="star">Key book</span></h4>
+<p class="by">Sample Author One, d. 329</p>
+<p class="facts"><b>Age.</b> 4th century.</p>
+<p><b>Contents.</b> Made-up chapters on light, in 3 parts.</p>
+<p class="value"><b>Value for research.</b> High. Made up, to show a key book.</p><p><a href="#overview-lamps">Read the full overview</a></p>
+<p class="chips"><span>Shia</span><span>Early book</span><span>Arabic</span></p>
+<p class="read"><span class=yes>Preface: read</span><span>Contents: not read yet</span></p>
+<p><b><a href="https://library.example/1">Read the book</a></b> (library.example)</p>
+<p class="marks"><span class="yes"><svg aria-hidden="true"><use href="#i-copy"/></svg>Copy <i>✓</i></span></p>
+<p class="facts">Checked in: preface.</p></article>
+<article data-school="shia" data-kind="book" data-state="total held prefaces"><h4>Sample Book of Rivers <bdi lang="ar" dir="rtl">كتاب الأنهار</bdi></h4>
+<p class="by">Sample Author Two, d. 381</p>
+<p class="facts"><b>Age.</b> 4th century.</p>
+<p><b>Contents.</b> Made-up chapters on water.</p>
+<p class="value"><b>Value for research.</b> Medium. Made up, to show an entry with a PDF.</p>
+<p class="chips"><span>Shia</span><span>Early book</span><span>Arabic</span></p>
+<p class="read"><span class=yes>Preface: read</span><span>Contents: not read yet</span></p>
+<p><b><a href="https://library.example/2">Read the book</a></b> (library.example)</p>
+<p class="marks"><span class="yes"><svg aria-hidden="true"><use href="#i-copy"/></svg>Copy <i>✓</i></span></p>
+<p class="facts">Checked in: preface.</p></article></div></div><div class="group" id="first-bakri" data-in="First chapter Bakri"><h3>Bakri <small>1</small></h3><div class="entries"><article data-school="bakri" data-kind="book" data-state="total unfound"><h4>Sample Book of Roads <bdi lang="ar" dir="rtl">كتاب الطرق</bdi></h4>
+<p class="by">Sample Author Three, d. 405</p>
+<p class="facts"><b>Age.</b> 4th century.</p>
+<p><b>Contents.</b> Made-up chapters on travel.</p>
+<p class="value"><b>Value for research.</b> Low. Made up, to show a book that was not found.</p>
+<p class="chips"><span>Bakri</span><span>Early book</span><span>Arabic</span></p>
+<p class="read"><span class=yes>Preface: read</span><span>Contents: not read yet</span></p>
+<p><b>No copy found yet</b></p>
+<p class="marks"><span class="yes"><svg aria-hidden="true"><use href="#i-copy"/></svg>Copy <i>✓</i></span></p>
+<p class="facts">Checked in: preface.</p></article></div></div><div class="group" id="first-listed" data-in="First chapter Listed until more is known"><h3>Listed until more is known <small>1</small></h3><p>Little is known of these made-up books.</p><div class="scroll names"><table><thead><tr><th>Title</th><th>Author</th><th>What is known</th><th>Copy</th></tr></thead><tbody><tr data-school="shia" data-kind="book" data-state="total unfound"><td>Sample Lost Book <bdi lang="ar" dir="rtl">الكتاب المفقود</bdi></td><td>Sample Author Five</td><td>Only its made-up title</td><td>Lost</td></tr></tbody></table></div></div></section>
+<section class="chapter" id="second"><header><h2>2. Second chapter</h2><p>Made-up books of the second kind.</p><p class="count">1 entry, 1 held</p></header><div class="group" id="second-bakri" data-in="Second chapter Bakri"><h3>Bakri <small>1</small></h3><div class="entries"><article data-school="bakri" data-kind="book" data-state="total key scan"><h4>Sample Book of Words <bdi lang="ar" dir="rtl">كتاب الكلمات</bdi> <span class="star">Key book</span></h4>
+<p class="by">Sample Author Four, d. 711</p>
+<p class="facts"><b>Age.</b> 4th century.</p>
+<p><b>Contents.</b> A made-up dictionary. See also <a href="#first-shia">the first chapter</a>.</p>
+<p class="value"><b>Value for research.</b> High for words. Made up.</p>
+<p class="chips"><span>Bakri</span><span>Early book</span><span>Arabic</span></p>
+<p class="read"><span class=yes>Preface: read</span><span>Contents: not read yet</span></p>
+<p><b><a href="https://library.example/4">Read the book</a></b> (library.example)</p>
+<p class="marks"><span class="yes"><svg aria-hidden="true"><use href="#i-copy"/></svg>Copy <i>✓</i></span></p>
+<p class="facts">Checked in: preface.</p></article></div></div></section>
+<section class="chapter" id="sites"><header><h2>3. Where to find these books</h2><p>Made-up websites.</p></header><div class="sites"><article><h4><a href="https://library.example">Sample online library</a></h4><p class="by">In Arabic</p><p>It holds nothing, as it does not exist.</p></article></div></section>
+<section class="chapter" id="articles"><header><h2>4. Research articles</h2><p>Longer pieces, made up.</p><p class="count">1 article</p></header><div class="prose"><ul><li><a href="#overview-lamps">Sample Book of Lamps</a></li></ul></div><article class="prose view" id="overview-lamps"><h3>Sample Book of Lamps</h3><p>A made-up overview of a made-up book.</p><h4>What it contains</h4><p>Three parts that do not exist.</p></article></section>
+</main>
+<details id="menu"><summary aria-label="Menu of sections" title="Sections">Menu</summary><nav aria-label="Sections"><a href="#top">Top of the page</a><a href="#find">Search</a><a href="#first">1. First chapter</a><a href="#second">2. Second chapter</a><a href="#sites">3. Where to find these books</a><a href="#articles">4. Research articles</a></nav></details>
+<script>/* pages/src/key-books.js goes here */</script>
+</body>
+</html>

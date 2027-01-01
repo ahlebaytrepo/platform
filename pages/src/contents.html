@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contents of the books | {{NAME}}</title>
+<link rel="icon" href="/icon.svg">
+<meta name="description" content="Full contents lists of books on hadith, Quran and tafseer, history, Imamat and more, in English and Arabic. Each heading links to its page in an online library. Readers pick a book, fold chapters open and search the headings. Styled like a cloth-bound book catalogue.">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1013);--ink:light-dark(#231417,#f3e9ea);--dim:light-dark(#6a5458,#c0a9ad);--cloth:light-dark(#7c1f33,#4d1420);--rule:light-dark(#e3d5d8,#46303a);--tint:light-dark(#f8f0f1,#281a1e);--mark:light-dark(#0b6e70,#6fd0cf)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 'Gentium Book Plus',Georgia,serif;overflow-x:clip}
+h1,h2,p,ol{margin:0;padding:0}h1{font-size:clamp(28px,6vw,42px);line-height:1.1;text-wrap:balance}
+header,main{padding:24px max(16px,calc((100vw - 860px)/2))}
+header{background:var(--cloth);color:#fff}header p{margin-top:8px;max-width:62ch}header a{color:#fff}
+a{color:var(--mark)}:is(a,input,summary):focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+[lang=ar]{font-family:Amiri,'Geeza Pro',serif;font-size:1.1em;line-height:1.6}
+.books a{display:block;padding:16px 0;border-bottom:1px solid var(--rule);text-decoration:none;color:var(--ink)}.books b{display:block;font-size:22px;color:var(--mark)}
+label{display:block;color:var(--dim);font-size:15px}input{display:block;width:100%;min-height:44px;margin-top:3px;padding:8px 12px;font:16px inherit;font-family:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--dim);border-radius:4px}
+#count{color:var(--dim);font-size:15px;margin:8px 0}
+h2{font-size:22px;margin-top:26px;padding-bottom:6px;border-bottom:2px solid var(--cloth)}
+summary{cursor:pointer;padding:11px 0;font-weight:700;border-bottom:1px solid var(--rule)}summary small{font-weight:400;color:var(--dim);font-size:15px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;padding:10px 0;border-bottom:1px solid var(--rule);text-decoration:none;color:var(--ink)}
+.row:hover{background:var(--tint)}.row i{font-style:normal;color:var(--mark);text-decoration:underline;white-space:nowrap}
+.row [lang=ar]{grid-column:1/-1;color:var(--dim)}.row [lang=ar]:first-child{grid-column:1;color:var(--ink)}
+.vol>summary{font-size:20px}.vol>summary small{display:block}.vol>:not(summary){margin-inline-start:14px}
+.in{padding-inline-start:18px}.in2{padding-inline-start:36px}
+.vs{display:flex;flex-wrap:wrap;gap:6px;padding:10px 0;border-bottom:1px solid var(--rule)}.vs span{flex-basis:100%;color:var(--dim);font-size:15px}
+.vs a{min-width:44px;min-height:36px;padding:5px 9px;text-align:center;font-size:16px;text-decoration:none;border:1px solid var(--rule);border-radius:4px}.vs a:hover{background:var(--tint)}
+{{BAR_STYLE}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+{{BAR}}
+<header id="top"></header>
+<main id="main"><p>Loading.</p></main>
+<script>
+{
+const SITE='{{LIBRARY}}';
+const top=document.getElementById('top'),main=document.getElementById('main');
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};
+const arabic=t=>{const e=el('span',t);e.lang='ar';e.dir='rtl';return e};
+const plain=t=>t.normalize('NFC').replace(/[\u0610-\u061a\u064b-\u0652\u0670\u0640\u200c-\u200f\u06d6-\u06ed]/g,'').replace(/[إأآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').toLowerCase();
+const page=(b,x)=>`${SITE}/${b.id}/p/${String(x.v).padStart(3,'0')}/${x.p}`;
+const row=(b,x)=>{const a=el('a','','row'+(x.d===2?' in':x.d>2?' in2':''));a.href=page(b,x);
+ if(x.en)a.append(el('span',x.en));else a.append(arabic(x.ar));a.append(el('i','p. '+x.p));if(x.en)a.append(arabic(x.ar));a.dataset.find=plain((x.en||'')+' '+x.ar);return a};
+const load=async f=>(await fetch(f)).json();
+const failed=()=>main.replaceChildren(el('p','The list did not load. Please reload the page.'));
+const start=books=>{top.replaceChildren(el('h1','Contents of the books'),el('p',`${books.length} books. Choose a book to see its headings. Each heading opens its page on Ahlebayt Repo.`));
+ const label=el('label','Find a book'),box=el('input');box.type='search';label.append(box);const nav=el('div','','books');
+ let group='';for(const b of books){if(b.group!==group){group=b.group;nav.append(el('h2',group))}const a=el('a');a.href='#b'+b.id;a.append(el('b',b.title),el('span',`${b.by}. ${b.n.toLocaleString()} headings${b.verses?' and links by verse':''}${b.vols>1?`, ${b.vols} volumes`:''}`));a.dataset.find=plain(b.title+' '+b.by);nav.append(a)}
+ box.addEventListener('input',()=>{const q=plain(box.value.trim());for(const a of nav.querySelectorAll('a'))a.hidden=!a.dataset.find.includes(q);for(const h of nav.querySelectorAll('h2')){let e=h.nextElementSibling,any=false;while(e&&e.tagName!=='H2'){any||=!e.hidden;e=e.nextElementSibling}h.hidden=!any}});main.replaceChildren(label,nav)};
+const show=async b=>{
+ const back=el('a','All the books');back.href='#start';const p=el('p');p.append(back);top.replaceChildren(p,el('h1',b.title),el('p',b.by+'. '+(b.hand?'The English is a working translation, made with AI.':'The English was translated by machine (Gemini), checked by a second one (GPT) and corrected.')));if(b.note)top.append(el('p',b.note));
+ let items;main.replaceChildren(el('p','Loading.'));try{items=await load(b.id+'.json')}catch{failed();return}
+ if(location.hash!=='#b'+b.id)return;
+ const label=el('label','Search the headings, in English or Arabic'),box=el('input');box.type='search';box.id='find';label.append(box);
+ const count=el('p');count.id='count';count.setAttribute('role','status');const out=el('div');main.replaceChildren(label,count,out);
+ const fold=items.length>60,vols=new Set(items.map(x=>x.v)).size;let vol=0,home=out,into=out,last=null,strip=null;const strips=[];
+ items.forEach((x,i)=>{
+  if(vols>1&&x.v!==vol){vol=x.v;if(vols>8){const its=items.filter(y=>y.v===vol),d=el('details','','vol'),s=el('summary','Volume '+vol+' ');s.append(el('small',`${its.find(y=>y.en)?.en??''} (${its.length} headings)`));d.append(s);out.append(d);home=d}else out.append(el('h2','Volume '+vol));into=home;strip=null;last=null}
+  if(x.q){if(!strip){strip=el('div','','vs');strip.append(el('span','Verses'));strip.head=last;strips.push(strip);into.append(strip)}const a=el('a',x.q.replace('-',' to '));a.href=page(b,x);a.title=a.ariaLabel='Verse '+x.q.replace('-',' to ')+', p. '+x.p;strip.append(a);return}
+  strip=null;
+  if(fold&&x.d===1){into=home;const kids=[];for(let j=i+1;j<items.length&&(items[j].d>1||items[j].q)&&items[j].v===x.v;j++)if(!items[j].q)kids.push(j);const verses=items[i+1]?.v===x.v&&(items[i+1].q||kids.length&&items.slice(i+1).some((y,k)=>y.q&&k<=kids.length));
+   if(kids.length||verses){const d=el('details'),s=el('summary',x.en+' ');s.append(el('small',`(${kids.length?kids.length+' headings, ':''}${verses?'by verse, ':''}from p. ${x.p})`));d.append(s);home.append(d);into=d}}
+  last=row(b,x);into.append(last)});
+ const rows=[...out.querySelectorAll('.row')],groups=[...out.querySelectorAll('details')];
+ const find=()=>{const q=plain(box.value.trim());let n=0;for(const r of rows){const ok=!q||r.dataset.find.includes(q);r.hidden=!ok;n+=ok}
+  for(const s of strips)s.hidden=!!q&&!(s.head&&!s.head.hidden);
+  for(const g of groups){g.hidden=!g.querySelector('.row:not([hidden])');g.open=!!q&&!g.hidden}
+  for(const h of out.querySelectorAll('h2')){let e=h.nextElementSibling,any=false;while(e&&e.tagName!=='H2'){any||=!e.hidden;e=e.nextElementSibling}h.hidden=!any}
+  count.textContent=q?`${n.toLocaleString()} of ${rows.length.toLocaleString()} headings`:`${rows.length.toLocaleString()} headings`};
+ box.addEventListener('input',find);find()};
+let books;
+const go=async()=>{try{books??=await load('books.json')}catch{failed();return}
+ const b=books.find(x=>'#b'+x.id===location.hash);scrollTo(0,0);b?show(b):start(books)};
+addEventListener('hashchange',go);go();
+}
+</script>
+</body>
+</html>

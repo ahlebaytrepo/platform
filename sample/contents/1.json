@@ -1,0 +1,23 @@
+[
+ {
+  "v": 1,
+  "p": 1,
+  "d": 1,
+  "ar": "باب الأول",
+  "en": "The first chapter"
+ },
+ {
+  "v": 1,
+  "p": 5,
+  "d": 2,
+  "ar": "فصل",
+  "en": "A section of it"
+ },
+ {
+  "v": 1,
+  "p": 9,
+  "d": 1,
+  "ar": "باب الثاني",
+  "en": "The second chapter"
+ }
+]

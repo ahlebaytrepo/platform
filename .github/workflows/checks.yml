@@ -1,0 +1,64 @@
+name: Checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: No secret in any commit
+        run: docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.30.1 git --redact --no-banner /repo
+
+  pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Lint
+        run: uv run --locked ruff check .
+      - name: Types
+        run: uv run --locked mypy --strict *.py
+        working-directory: pages
+      - name: Tests
+        run: uv run --locked python -m unittest discover -s pages
+      - name: Build the sample site
+        run: uv run --locked pages/build.py --content sample --out site
+      - name: Check the sample site
+        run: uv run --locked pages/check.py --content sample --site site
+      - name: No address of the sample site was added or lost without being recorded
+        run: git diff --exit-code sample/addresses.json
+
+  board:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CHECKLIST_NO_LIBRARY: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Types
+        run: ./py.sh -m mypy --strict access.py app.py board.py connector.py forms.py library.py
+        working-directory: board
+      - name: The rules, without a server
+        run: ./test.sh rules
+        working-directory: board
+      - name: The sign-in emulator
+        run: npm install --global --ignore-scripts firebase-tools@14.22.0
+      - name: The board, over the web
+        run: ./test.sh web
+        working-directory: board

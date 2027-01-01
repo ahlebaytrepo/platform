@@ -1,0 +1,19 @@
+{
+ "updated": "1 January 2027",
+ "skill": "/kalam/kalam-research-0.0.zip",
+ "pieces": [
+  {"no": "Q0", "what": "Sort some made-up verses by topic", "where": "Sample Book of Lamps, p. 1", "status": "Open"},
+  {"no": "Q1", "what": "A made-up argument on the names of Allah", "where": "Sample Book of Lamps, p. 5", "status": "Open"},
+  {"no": "Q2", "what": "A made-up argument on the oneness of Allah", "where": "Sample Book of Rivers, p. 2", "status": "Open"},
+  {"no": "Q3", "what": "A made-up argument on the knowledge of Allah", "where": "Sample Book of Rivers, p. 7", "status": "Open"},
+  {"no": "Q4", "what": "A made-up argument on the justice of Allah", "where": "Sample Book of Rivers, p. 9", "status": "Open"},
+  {"no": "Q5", "what": "A made-up argument on the mercy of Allah to one who leaves a sin", "where": "Sample Book of Rivers, p. 12", "status": "Open"},
+  {"no": "M1", "what": "A made-up debate", "where": "Sample Book of Roads, p. 3", "status": "Open"},
+  {"no": "S1", "what": "Index the Sample Book of Words", "where": "The whole book", "status": "Open"},
+  {"no": "A1", "what": "A made-up attack", "where": "Sample Book of Roads, p. 8", "status": "Later"}
+ ],
+ "finds": [
+  {"kind": "Argument", "what": "A made-up find for the first argument", "where": "For Q1. Sample Book of Lamps, p. 6"}
+ ],
+ "topics": ["A made-up question"]
+}

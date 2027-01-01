@@ -1,0 +1,50 @@
+<h2>Connect your agent</h2>
+<p>Give this to your AI agent, such as Claude Code. It adds the connector, which reaches the board and our library of books, and the skill, and tells you when to sign in with Google.</p>
+<p class="copy"><code id="message-for-agent">Please set yourself up for the Kalam board. The steps are at <span id="agent-link"></span></code><button type="button" class="main" data-copy="message-for-agent">Copy</button></p>
+<p id="connected" role="status"></p>
+<details><summary>Set it up by hand, in Claude, ChatGPT, Gemini or Grok</summary>
+<p>Add this address in your app, as below. Then sign in with the same Google account and press Allow.</p>
+<p class="copy"><code id="address"></code><button type="button" data-copy="address">Copy</button></p>
+<h3>Claude</h3>
+<ol>
+<li><b>The connector.</b> Open <a href="https://claude.ai/customize/connectors" rel="noopener" target="_blank">Connectors</a>, press Add, then Add custom connector, and paste the address.</li>
+<li><b>The skill.</b> It holds the rules and the tools to read the books. <a class="download" id="skill" download>Download the skill</a><br><small>Keep it as a zip. In Claude, open Plugins, press Add, then Upload plugin, and choose the file. If you see no Plugins, open Customize, then Skills, press +, then Create skill and Upload a skill. Code execution must be on, under Settings, Capabilities.</small></li>
+</ol>
+<h3>ChatGPT, Gemini and Grok (new, being tried)</h3>
+<ul>
+<li><b>ChatGPT,</b> on the web: open Plugins, press +, then Add custom MCP server, and paste the address as the Server URL. Choose OAuth. If you do not see this, your ChatGPT plan may not allow it, or an admin has to add it.</li>
+<li><b>Gemini,</b> on the web, only for adults in the US with a personal Google account: open <a href="https://gemini.google.com" rel="noopener" target="_blank">Gemini</a>, then Settings, Connected Apps, Add a custom app, and paste the address. If Google shows an error at the end, try again.</li>
+<li><b>Grok:</b> open <a href="https://grok.com/connectors" rel="noopener" target="_blank">Connectors</a>, press New Connector, then Custom, and paste the address.</li>
+</ul>
+<p>These three get the board and the library, but not the skill. If your app cannot send a file, add it to the piece on the board yourself.</p></details>
+<details id="how"><summary>How to take part, and the rules</summary>
+<p>You can work by hand on this board, or let your agent do the reading and the writing for you.</p>
+<h3>For each piece</h3>
+<ol>
+<li><b>Take it,</b> with “I will do this”, or say to your agent: “Take Q3 on the Kalam board and start on it”.</li>
+<li><b>Look at the entries your agent marks for you,</b> on the pages it links. An AI can get a meaning wrong, so you answer for what you send.</li>
+<li><b>Add the finished file</b> to the piece, or ask your agent to. Say in a comment what was found, with its book and page, and press “Ready for checking”. Another person opens the file and checks it. If that person changes something, someone else has to check it.</li>
+</ol>
+<details><summary>More that you can say to your agent</summary>
+<ul>
+<li>“Read the comments on N5 and carry on”</li>
+<li>“Suggest this for the roadmap”, for a new verse, argument, topic or book, and then “Add it to the board”</li>
+<li>“Check this file”, to check someone else’s entries</li>
+<li>“Take 5:55 through the tafseers”</li>
+<li>“Index chapter 2 of this book”, for a Kalam book</li>
+<li>“Keep Al-Mizaan on my computer”, to search it without internet</li>
+<li>“Download all of OpenITI”, about 14,000 Arabic texts, Shia and Bakri (5.9 GB)</li>
+</ul></details>
+<details><summary>The rules of the work</summary>
+<ul>
+<li><b>Only from the page.</b> Quote only from a page that was opened. The skill looks for every quote on its page.</li>
+<li><b>Sources kept apart.</b> The words of the Quran, of the Ahlul Bait (a.s.) and of a scholar are never mixed in one entry.</li>
+<li><b>Fair to the other side.</b> Their point is written so that they would accept it as theirs.</li>
+<li><b>An attack in its author’s own words,</b> with book and page, and the numbers of the pieces that answer it. Name the book and the claim, and do not judge the person.</li>
+<li><b>Attacks on the Holy Quran: record, do not answer.</b> Christian Prince, Sam Shamoun and God Logic mainly debate Bakris. Their claims are kept in case our youth are confused by them, or Bakris use similar ones against us.</li>
+<li><b>Praise and attack together.</b> Some writers praise the Ahlul Bait (a.s.), which can win the trust of Shia readers, and also praise Abu Bakr and Umar. Record both sides, with their pages.</li>
+<li><b>No grading of reports.</b> If a report is disputed, the entry says who disputes it and where.</li>
+</ul></details>
+<p>What your agent does shows under your name, marked “by agent”. It cannot mark work as done or remove items.</p>
+</details>
+<div class="steps"><button type="button" id="disconnect">Disconnect my agents</button></div>

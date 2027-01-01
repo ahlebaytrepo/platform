@@ -1,0 +1,92 @@
+{
+ "rows": [
+  [
+   "Sample Book of Lamps",
+   "Sample Author One",
+   "s",
+   0,
+   1,
+   "1111",
+   ""
+  ],
+  [
+   "Sample Book of Rivers",
+   "Sample Author Two",
+   "s",
+   0,
+   0,
+   "1101",
+   ""
+  ],
+  [
+   "Sample Book of Roads",
+   "Sample Author Three",
+   "b",
+   0,
+   0,
+   "0000",
+   "no copy found yet"
+  ],
+  [
+   "Sample Lost Book",
+   "Sample Author Five",
+   "s",
+   0,
+   0,
+   "0000",
+   "lost"
+  ],
+  [
+   "Sample Book of Words",
+   "Sample Author Four",
+   "b",
+   1,
+   1,
+   "1000",
+   ""
+  ]
+ ],
+ "prefaces": [
+  "read",
+  "read",
+  "book not held yet",
+  "book not held yet",
+  "not read yet"
+ ],
+ "steps": [
+  [
+   "Get it",
+   [
+    [
+     "Held in full",
+     "all",
+     "A copy is kept."
+    ],
+    [
+     "Held as text",
+     "held",
+     "Typed text."
+    ],
+    [
+     "Searchable",
+     "held",
+     "Can be searched."
+    ]
+   ]
+  ],
+  [
+   "Read it",
+   [
+    [
+     "Preface read",
+     "held",
+     "The author's preface."
+    ]
+   ]
+  ]
+ ],
+ "subjects": [
+  "First chapter",
+  "Second chapter"
+ ]
+}

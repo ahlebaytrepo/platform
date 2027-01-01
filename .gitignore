@@ -1,0 +1,13 @@
+# built
+/site/
+board/local/site/
+board/local/shots/
+board/local/*.db*
+# who takes part in a real board: never in this repository
+board/people.json
+__pycache__/
+.venv/
+.mypy_cache/
+.ruff_cache/
+*.log
+.DS_Store

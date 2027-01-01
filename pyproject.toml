@@ -1,0 +1,29 @@
+# The page builder and the tools that check the code. The board has its own list in board/deploy/requirements.txt, which its server uses.
+[project]
+name = "ahlebaytrepo-platform"
+version = "0"
+requires-python = ">=3.12"
+dependencies = ["beautifulsoup4==4.15.0"]
+
+[dependency-groups]
+dev = ["mypy==1.20.2", "ruff==0.15.12"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "UP", "S", "C90"]
+# E501: pages are written as long lines of HTML. B008: FastAPI declares parameters as defaults. S310: only our own addresses are opened.
+ignore = ["E501", "B008", "S310"]
+
+[tool.ruff.lint.per-file-ignores]
+"test_*.py" = ["S", "B017"]
+"board/access.py" = ["S106", "S608"]  # "Bearer" is the type of a token, not a password; the one pasted query part is a constant
+"board/connector.py" = ["C901"]  # one function that lists the tools of the agents, one after another
+
+[tool.mypy]
+strict = true
+mypy_path = "pages"

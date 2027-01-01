@@ -1,0 +1,15 @@
+{
+ "name": "Sample Library",
+ "host": "https://sample.example",
+ "library": "https://library.example",
+ "menu": [["/key-books/", "Key books"], ["/contents/", "Contents"], ["/where-to-find/", "Websites"], ["/status/", "Status"], ["/about/", "About"]],
+ "front_links": [
+  ["/downloads/", "Books to download", "One made-up PDF"],
+  ["/articles/", "Research articles", "One made-up article"],
+  ["/contents/", "Contents lists", "The chapter headings of one made-up book"],
+  ["/where-to-find/", "Where to find these books", "A website that does not exist"],
+  ["/sources/", "Where the books and texts came from", "Nowhere: everything here is made up"],
+  ["/about/", "About this site", "What this sample is for"]
+ ],
+ "private_words": "localhost|/Users/"
+}

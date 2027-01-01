@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Connect an agent | Method of Research</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/kalam/kalam.css">
+<style>
+.kalam button{font:700 16px/1.3 inherit;font-family:inherit;min-height:44px;padding:8px 18px;border:1px solid var(--mark);border-radius:6px;background:var(--bg);color:var(--mark);cursor:pointer}
+.kalam button.main{background:var(--cloth);border-color:var(--cloth);color:var(--on)}
+.kalam button:disabled{opacity:.5}
+.steps{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+</style>
+</head>
+<body>
+<header class="head"><p class="crumb"><a href="/kalam/checklist/">Kalam board</a></p><h1>Connect an agent</h1></header>
+<main class="page kalam">
+<p id="message" role="status">One moment.</p>
+<div id="in-box" hidden><p>Sign in with the Google account you use on the board.</p><div class="steps"><button id="in" class="main">Sign in with Google</button></div></div>
+<div id="ask" hidden>
+<p><b id="you"></b>, do you want to let an AI agent use the Kalam board for you? It is <b id="place"></b>.</p>
+<p><b>It can:</b> read the board, add and change items, comment, take items, and send them for checking. All of it shows under your name, marked “by agent”.</p>
+<p><b>It cannot:</b> mark work as done, remove items, or see your Google account.</p>
+<p>Press Allow only if you have just added the board there yourself, and not because of a link that someone sent you. You can stop it at any time with “Disconnect my agents” on the board.</p>
+<div class="steps"><button id="allow" class="main">Allow</button><button id="refuse">Do not allow</button><button id="other">Use another account</button></div>
+</div>
+</main>
+<script type="module" src="connect.js"></script>
+</body>
+</html>

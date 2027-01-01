@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Kalam board | Method of Research</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/kalam/kalam.css">
+<style>
+.kalam button{font:700 16px/1.3 inherit;font-family:inherit;min-height:44px;padding:8px 14px;border:1px solid var(--mark);border-radius:6px;background:var(--bg);color:var(--mark);cursor:pointer}
+.kalam button.main{background:var(--cloth);border-color:var(--cloth);color:var(--on)}
+.kalam button:disabled{opacity:.5;cursor:default}
+.kalam button[aria-pressed=true]{background:var(--mark);color:var(--bg)}
+.kalam button.plain{border:0;padding:8px 0;text-decoration:underline;font-weight:400}
+.who,.chips,.steps{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.who span{flex:1 1 90px}
+.kalam textarea{width:100%;font:16px/1.4 inherit;font-family:inherit;padding:8px 12px;border:1px solid var(--dim);border-radius:4px;background:var(--bg);color:var(--ink)}
+.top{display:flex;align-items:center;gap:12px}.top h1{font-size:28px}#about-open{border-radius:50%;width:44px;min-height:44px;padding:0;font-family:Georgia,serif;font-style:italic;font-size:20px;border:0;background:var(--tint)}
+.page.kalam{padding-top:14px}.top+.who{margin-top:4px;gap:0 16px;color:var(--dim);font-size:16px}
+.find{display:flex;flex-wrap:wrap;gap:8px}.find input{flex:1 1 220px;min-width:0}
+.read h2{margin-top:0}.read h3{margin-top:18px}.read li{margin-top:8px}.kalam dialog form.shut{position:sticky;top:-18px;z-index:1;display:flex;justify-content:flex-end;margin:0;padding:6px 0;background:var(--bg)}
+.finder{display:grid;gap:10px;margin-top:10px}.finder>*{min-width:0}@media(max-width:600px){#chips{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:4px 16px;scrollbar-width:none}#chips button{flex:none}}.finder details>div{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.finder summary,.item summary{cursor:pointer;color:var(--mark);padding:8px 0}
+#count{color:var(--dim);font-size:16px;margin-top:10px}
+.group{border-top:2px solid var(--rule);margin-top:6px}.group>summary{cursor:pointer;padding:14px 0;font-weight:700;font-size:20px}
+.group>summary small{font-weight:400}
+.with-plus{position:relative}.with-plus>.group>summary{padding-inline-end:56px}.kalam button.plus{position:absolute;top:12px;inset-inline-end:0;width:44px;padding:0;font-size:24px;line-height:1}#add-group{margin-top:14px}
+.item{border-top:1px solid var(--rule);scroll-margin-top:12px}
+.item>summary{display:grid;grid-template-columns:2.6em minmax(0,1fr);gap:2px 8px;padding:10px 0;color:var(--ink);list-style:none}
+.item>summary::-webkit-details-marker{display:none}
+.item>summary small{grid-column:2}.item>summary em{font-style:normal;color:var(--mark);font-weight:700}
+.item[open]>summary{font-weight:700}.item[open]>summary small{font-weight:400}
+.inside{padding:0 0 16px;border-inline-start:3px solid var(--rule);padding-inline-start:12px;overflow-wrap:anywhere}
+.inside p{margin-top:6px}.said{white-space:pre-line}.said b{display:block;font-size:15px;color:var(--dim)}
+#start summary{cursor:pointer;color:var(--mark);padding:8px 0;font-weight:700}#start li{margin-top:6px}#start .copy{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:6px}#start .copy code{flex:1 1 100%;overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:10px 12px;user-select:all}
+#take-part summary{cursor:pointer;color:var(--mark);padding:8px 0;font-weight:700}#take-part .copy{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}#take-part .copy code{flex:1 1 220px;background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:10px 12px;user-select:all}#take-part code{overflow-wrap:anywhere}#take-part li{margin-top:8px}
+.version{border-top:1px solid var(--rule);padding:8px 0}
+#message:not(:empty){position:sticky;top:0;z-index:1;background:var(--tint);border-inline-start:5px solid var(--mark);padding:10px 14px;margin-top:14px}
+dialog{width:min(560px,calc(100vw - 24px));border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.kalam dialog form{display:grid;gap:12px;border:0;padding:0;margin:12px 0 0}
+</style>
+</head>
+<body>
+<div class="bar"><div><a class="home" href="/">Method of Research</a><nav aria-label="Site"><a href="/key-books/">Key books</a><a href="/kalam/">Kalam</a><a href="/narrators/">Narrators</a><a href="/articles/">Articles</a><a href="/contents/">Contents</a><a href="/where-to-find/">Websites</a><a href="/status/">Status</a><a href="/about/">About</a></nav></div></div>
+<main class="page kalam">
+<div class="top"><h1>Kalam board</h1><button type="button" id="about-open" aria-label="About this board" title="About this board">i</button></div>
+<div class="who"><span id="who"></span><button type="button" id="take-part-open" class="plain" hidden></button><button id="out" class="plain" hidden>Sign out</button><button id="in" class="main" hidden>Sign in with Google</button></div>
+<p id="message" role="status"></p>
+<details id="start"><summary>New here? Start here</summary>
+<p>This board is a shared list of research on the questions of Kalam. Your AI agent does the reading and writing with you.</p>
+<ol>
+<li>Give this to your agent, such as Claude:
+<div class="copy"><code id="start-message">Please set yourself up for the Kalam board. The steps are at <span id="start-link"></span></code><button type="button" id="start-copy" data-copy="start-message">Copy</button></div></li>
+<li>When it asks, sign in with the Google account that was invited, and press <b>Allow</b>.</li>
+<li>Pick an open piece below, and tell your agent its number, such as Q3.</li>
+<li>Read the passages it shows you yourself.</li>
+<li>Then send it for checking. Another person checks it.</li>
+</ol>
+</details>
+<div id="board" hidden>
+<div class="finder">
+<div class="find"><input id="q" type="search" autocomplete="off" aria-label="Search the board" placeholder="Search: a word, a verse, a book or a name"><button id="add" class="main" hidden>Add an item</button></div>
+<div class="chips" id="chips" role="group" aria-label="Show"></div>
+<details id="more"><summary>More filters</summary><div>
+<label>Group<select id="section"></select></label>
+<label>Kind<select id="kind"></select></label>
+<label class="people">Submitted by<select id="by"></select></label>
+<label class="people">Worked on by<select id="with"></select></label>
+</div></details>
+</div>
+<p id="count" role="status"></p>
+<div id="lists"></div>
+<button type="button" id="add-group" hidden>+ Add a group</button>
+</div>
+<dialog id="about" class="read" aria-label="About this board">
+<form method="dialog" class="shut"><button>Close</button></form>
+<h2>About this board</h2>
+<p>The plan for gathering the arguments of Kalam from their sources, to reach one clear Shia position on each question. It grows as people work on it.</p>
+<h3>How the work is built up</h3>
+<p>The work goes in four steps. The plan is to compile and index all of them over time.</p>
+<ol>
+<li><b><a href="#quran">The arguments of Allah</a></b> in the Holy Quran.</li>
+<li><b><a href="#ahlul-bait">The arguments of the Prophet (s.a.w.a.) and the Ahlul Bait (a.s.)</a></b> in the Noble Sunnah.</li>
+<li><b><a href="#scholars">The arguments of Shia scholars</a></b> in books.</li>
+<li><b><a href="#platforms">The arguments of Shia scholars on other platforms</a></b>, such as YouTube, blogs, articles, WhatsApp and Telegram.</li>
+</ol>
+<p>For every argument we record its style and the attack or claim it responds to, with who made it and where that is known. If the source does not say what it answers, we write that, and do not guess.</p>
+<p>Beside them, the <b><a href="#attacks">attacks on Shia beliefs</a></b> are compiled: from Bakris, from the Batris and others who join love of Ali (a.s.) with love of Abu Bakr and Umar, and from reformist movements. Each is given in the words of its author, with book and page, and with links to the answers. Attacks on the Holy Quran by writers whose main debate is with Bakris are recorded too, but not answered here.</p>
+<p>From the four steps, one Shia position is written on each question, when a person has checked every entry it uses. A question does not wait for the others.</p>
+<details class="group"><summary>An example, and how each argument is recorded</summary>
+<h3>One argument, followed through</h3>
+<p class="unchecked"><b>Made with AI, not yet checked by a person.</b> This holds for these examples. The translations are working ones.</p>
+<ul class="books">
+<li><b>The Quran</b> <bdi lang="ar" dir="rtl">لَوْ كَانَ فِيهِمَا آلِهَةٌ إِلَّا اللَّهُ لَفَسَدَتَا</bdi><br>If the heavens and the earth had gods other than Allah, both would have fallen into ruin.<small>21:22</small></li>
+<li><b>Imam al-Sadiq (a.s.),</b> asked for the proof that Allah is one, pointed to the joined-up order of things and the completeness of the making, and read this verse.<small>Al-Tawheed, p. 250</small></li>
+<li><b>Shaikh Tabrisi (a.r.):</b> two gods could want opposite things, so the power of one would have a limit. He calls this the proof of tamaanu.<small>Majma al-Bayaan 7/70</small></li>
+</ul>
+<h3>What is said, and how it is said</h3>
+<p>For each argument, its style is recorded as well as its content: where it begins, how it moves, and how it speaks to the listener. No one can fully grasp the style of Allah or of the Ahlul Bait (a.s.). An entry notes only what can be seen in the passage, and what the tafseers say about it, so that it can help in later discussions.</p>
+<ul class="books">
+<li><b>21:22</b> takes the claim as if it were true, and shows the listener what would come of it.<small>Al-Mizaan 14/267</small></li>
+<li><b>36:79</b> starts from what they accept: Allah made them the first time, so how could He not bring them back?<small>Imam al-Sadiq (a.s.) in Al-Ihtijaaj 1/22</small></li>
+<li><b>34:24</b> asks the listener to judge fairly, once the proof is complete: we or you are on guidance, or in clear error.<small>Al-Mizaan 16/374</small></li>
+</ul>
+</details>
+</dialog>
+<dialog id="take-part" class="read" aria-label="Your agent, and how to take part">
+<form method="dialog" class="shut"><button>Close</button></form>
+<div id="take-part-text"></div>
+</dialog>
+<dialog id="group" aria-labelledby="group-title">
+<h2 id="group-title"></h2>
+<form id="group-fields">
+<label>Its name, in a few words<input id="group-name" minlength="3" maxlength="100" required></label>
+<p id="group-problem" role="alert"></p>
+<div class="steps"><button type="submit" class="main">Save</button><button type="button" id="group-cancel">Cancel</button></div>
+</form>
+</dialog>
+<dialog id="form" aria-labelledby="form-title">
+<h2 id="form-title"></h2>
+<form id="fields">
+<label>What is it?<select name="kind"></select></label>
+<label>Which group does it belong to?<select name="section"></select></label>
+<label>The point, in a sentence or two<textarea name="what" rows="4" minlength="5" maxlength="500" required></textarea></label>
+<label>Attack being responded to, if the source says (who made it, and where)<textarea name="attack" rows="2" maxlength="500"></textarea></label>
+<label>Where to look (book and page, verse, or minute)<input name="where" maxlength="300"></label>
+<label>Link, if there is one<input name="link" type="text" inputmode="url" maxlength="500" pattern="(https?://[^\s\\]+|/[^\/\s\\][^\s\\]*)" title="A web address that starts with https://" placeholder="https://"></label>
+<label id="submitter">Submitted by<select name="submitted_by"></select></label>
+<p id="problem" role="alert"></p>
+<div class="steps"><button type="submit" class="main">Save</button><button type="button" id="cancel">Cancel</button></div>
+</form>
+</dialog>
+</main>
+<script type="module" src="page.js"></script>
+</body>
+</html>
