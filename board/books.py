@@ -25,7 +25,8 @@ TEXTS = os.environ.get("CHECKLIST_TEXTS", "")
 GREP_SECONDS = 20
 GREP_MOST = 5000  # matching lines counted; past this the pattern is too wide
 AROUND = 100  # letters shown on each side of a match
-greps = threading.BoundedSemaphore(2)  # each one uses every processor
+greps = anyio.CapacityLimiter(2)  # searches at a time; the others wait without holding a thread
+GREP_WAITING = 4  # more than this and the next is told to come back
 
 # Arabic and Persian spellings of the same letter, and marks that are often left out.
 SAME = str.maketrans("أإآٱىیئکةۀؤ", "اااايييكههو", "\u064b\u064c\u064d\u064e\u064f\u0650\u0651\u0652\u0653\u0654\u0655\u0670\u0640\u200b\u200c\u200d\u200e\u200f\ufeff" + "".join(map(chr, range(0x06D6, 0x06EE))))
@@ -155,9 +156,10 @@ class BadPattern(Exception):
 
 def matches(pattern: str, files: list[Path]) -> tuple[list[tuple[str, int, int, str]], bool]:
     """(book, volume, page, the words around) for each matching line, and whether there were more than we count."""
-    command = ["rg", "--json", "--ignore-case", "--no-config", "--regexp", pattern.translate(SAME), "--", *map(str, files)]
+    # One thread, so that results stream to us and rg does not hold a whole file of them in memory.
+    command = ["rg", "--json", "--threads", "1", "--ignore-case", "--no-config", "--regexp", pattern.translate(SAME), "--", *map(str, files)]
     found: list[tuple[str, int, int, str]] = []
-    with greps, subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as run:  # noqa: S603 (no shell; the pattern follows --regexp and the paths are checked)
+    with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as run:  # noqa: S603 (no shell; the pattern follows --regexp and the paths are checked)
         late = threading.Event()
         def stop() -> None:
             late.set()
@@ -207,7 +209,11 @@ async def grep(pattern: str, numbers: list[str], limit: int, start: int) -> dict
     files = [folder / f"{n}.txt" for n in numbers] or [folder]
     if missing := [f.stem for f in files if not f.exists()]:
         raise NotFound(f"There is no text of {', '.join(missing)}. Get the number from find_book.")
-    found, more = await anyio.to_thread.run_sync(matches, pattern, files)
+    if len(pattern.translate(SAME)) < 2:
+        raise BadPattern("Give at least two letters; vowel marks do not count.")
+    if greps.statistics().tasks_waiting >= GREP_WAITING:
+        raise Unavailable("Many searches are running now. Try again in a minute.")
+    found, more = await anyio.to_thread.run_sync(matches, pattern, files, limiter=greps)
     found.sort(key=lambda m: m[:3])
     names = await titles()
     each = Counter(m[0] for m in found)
