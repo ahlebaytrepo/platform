@@ -1,6 +1,10 @@
 """Finding a book and reading its page, without a server."""
 import asyncio
+import sqlite3
+import tempfile
 import unittest
+from contextlib import closing
+from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
@@ -34,3 +38,21 @@ class Books(unittest.TestCase):
     def test_only_a_number_is_a_book(self) -> None:
         with self.assertRaises(books.NotFound):
             asyncio.run(books.read("../x", 1, 1))
+
+    def test_openiti_books_are_found_by_english_name_and_name_their_edition(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "pages.db")
+            with closing(sqlite3.connect(path)) as db, db:
+                db.execute("CREATE TABLE books (book, title_ar, author_ar, names, edition, numbering, source, pages)")
+                db.execute("CREATE TABLE names (book, names)")
+                db.execute("CREATE TABLE pages (book, volume, page, text)")
+                db.execute("INSERT INTO books VALUES ('w00001-1', 'تفسير الميزان', 'الطباطبائي', 'Al-Mizaan | Tafsir Mizan', 'publisher: X', 'not recorded', 'src', 1)")
+                db.execute("INSERT INTO names VALUES ('01913', 'Majma al-Bayaan')")
+                db.execute("INSERT INTO pages VALUES ('w00001-1', 7, 71, 'نص')")
+            with patch.object(books, "OPENITI", str(path)):
+                for words, book in (("al-Mizan", "w00001-1"), ("Mīzān", "w00001-1"), ("majma al bayan", "01913")):
+                    self.assertEqual(asyncio.run(books.find(words))["books"][0]["book"], book, words)
+                page = asyncio.run(books.read("w00001-1", 7, 71))
+                self.assertEqual((page["edition"], page["parts"][0]["text"]), ("publisher: X", "نص"))
+                with self.assertRaisesRegex(books.NotFound, "volume 7: pages 71 to 71"):
+                    asyncio.run(books.read("w00001-1", 7, 1))
