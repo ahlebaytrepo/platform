@@ -52,7 +52,7 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: Types
-        run: ./py.sh -m mypy --strict access.py app.py board.py connector.py forms.py library.py
+        run: ./py.sh -m mypy --strict access.py app.py board.py books.py connector.py forms.py library.py
         working-directory: board
       - name: The rules, without a server
         run: ./test.sh rules
