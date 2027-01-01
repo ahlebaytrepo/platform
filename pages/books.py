@@ -193,7 +193,7 @@ class Books:
             about = words(first) if isinstance(first, Tag) else title
             tidy(self.soup, view)
             lines.append(f'<li><a href="{address}">{html.escape(title, quote=False)}</a></li>')
-            self.pages.write(address, title, about, head(html.escape(title, quote=False), '<a href="/articles/">Research articles</a>') + f'<main class="page article">{inner(view)}</main>')
+            self.pages.write(address, title, about, head(html.escape(title, quote=False), '<a href="/articles/">Research articles</a>') + f'<main class="page article">{inner(view)}</main>', "article.js")
         intro = need(self.soup, "#articles header p")
         self.pages.write("/articles/", "Research articles", words(intro), head("Research articles", "", f"<p>{inner(intro)}</p>") + f'<main class="page"><ul>{"".join(lines)}</ul></main>')
 

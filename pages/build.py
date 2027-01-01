@@ -87,7 +87,7 @@ def save(pages: Pages, books: Books, content: Path, out: Path) -> None:
     shutil.copytree(SOURCE / "fonts", out / "fonts")
     if (content / "images").exists():
         shutil.copytree(content / "images", out / "images")
-    for name in ("style.css", "search.js", "filter.js", "status.js"):
+    for name in ("style.css", "search.js", "filter.js", "status.js", "article.js"):
         shutil.copy(SOURCE / name, out / name)
     (out / "icon.svg").write_text(ICON, encoding="utf-8")
     (out / "search.json").write_text(json.dumps(books.search, ensure_ascii=False), encoding="utf-8")
