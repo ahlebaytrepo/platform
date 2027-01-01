@@ -1,7 +1,8 @@
 """The board for AI agents (MCP). An agent acts for the person who connected it, by the same rules as the page, and the history says it was an agent."""
-from collections.abc import Callable
+from collections.abc import Callable, Coroutine
 from typing import Annotated, Any, Literal
 
+import books
 import library
 from access import OFFLINE, SCOPE, Access
 from board import FILE_NAME, NOTE_LIMIT, Board, Person, Refused
@@ -87,6 +88,28 @@ def make(board: Board, access: Access, person_of: Callable[[str], Person | None]
             return await library.ask(tool, question)
         except (library.Unavailable, library.NotAccepted) as error:
             raise ToolError(str(error)) from error
+
+    async def from_books(asked: Coroutine[Any, Any, dict[str, Any]]) -> dict[str, Any]:
+        try:
+            return await asked
+        except (books.NotFound, books.Unavailable) as error:
+            raise ToolError(str(error)) from error
+
+    @server.tool(annotations=READ)
+    async def find_book(title: Annotated[str, Field(description="Words of the title or the author, in Arabic, such as مجمع البيان", min_length=2, max_length=100)]) -> dict[str, Any]:
+        """Find a book held page by page, to read it with read_page. Use it when you have a book, volume and page, or search_library does not give the book you need."""
+        me()  # only for people on the list
+        return await from_books(books.find(title))
+
+    @server.tool(annotations=READ)
+    async def read_page(
+        book: Annotated[str, Field(description="The book's number, from find_book", max_length=10)],
+        page: Annotated[int, Field(ge=0, le=100_000)],
+        volume: Annotated[int, Field(description="1 for a book in one volume", ge=0, le=999)] = 1,
+    ) -> dict[str, Any]:
+        """Read one page of a book by volume and page, with its citation and permanent url. The text can run on to the next page."""
+        me()
+        return await from_books(books.read(book, volume, page))
 
     @server.tool(annotations=READ, structured_output=False)
     async def search_library(

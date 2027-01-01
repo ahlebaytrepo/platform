@@ -161,6 +161,16 @@ class Agent(unittest.TestCase):
         self.assertTrue(passage["url"].startswith("https://"))
         ask("/api/agents/disconnect", ali, {})
 
+    @unittest.skipIf(os.environ.get("CHECKLIST_NO_LIBRARY"), "asks the real hadith library, which a run without it must not need")
+    def test_a_book_is_found_and_its_page_read(self) -> None:
+        ali = sign_in("ali@example.com", "Test Ali")
+        kept = Kept()
+        [(refused, found), (_, page), (wrong, why)] = asyncio.run(use(kept, ali, [("find_book", {"title": "مجمع البيان"}), ("read_page", {"book": "01913", "volume": 7, "page": 71}), ("read_page", {"book": "01913", "volume": 7, "page": 99999})]))
+        self.assertEqual((refused, found["books"][0]["book"], wrong), (False, "01913", True), why)
+        self.assertIn("فساد التقليد", json.dumps(page, ensure_ascii=False))
+        self.assertIn("volume 7: pages", why)
+        ask("/api/agents/disconnect", ali, {})
+
     def test_an_agent_sends_a_file_as_it_is_and_the_checkers_agent_opens_it(self) -> None:
         ali, hasan = sign_in("ali@example.com", "Test Ali"), sign_in("hasan@example.com", "Test Hasan")
         kept = Kept()
