@@ -6,7 +6,7 @@ The Kalam board is a shared list of research on the questions of Kalam. People a
 
 The board is a list of sources (books, channels, blogs, sites, videos, papers, writers), each with parts. Several people can work on one source, each on their own parts. The connector can add a source that is missing and add parts to it, by a list of chapter names or a range such as Volume 1 to 50.
 
-A source's research page has five sections, in this order: (1) About the source; (2) Claims and logical arguments (Musbat), by topic; (3) Attacks and responses, by topic; (4) Style of argumentation; (5) Sources used. A part's file ends with its style notes. A source with more than one part has one more piece that compiles the whole, taken only when all other parts are indexed. Its file is whole-NAME.md: it finishes sections 1 and 4 from the style notes, names the parts it used, says which were not checked yet, and adds no entry.
+Every source is recorded in one format, the guide: five sections (about the source; claims and logical arguments; attacks and responses; style of argumentation; sources used), what every point carries, and one shared list of topics. The connector gives the guide when you take a piece, and with read_guide at any time. It also offers three prompts: index a part, compile the whole book, and check a part. The skill holds the same guide.
 
 Take one part of one book, read every page, and record every argument on any topic. A channel, a blog, a site or a video series is a source like a book: its parts are posts, episodes or periods, and the link and the date stand in place of volume and page. Nobody works on a topic: do not begin a new piece that is one, such as Q5. Topics will be drawn from the books. Work already begun is finished as it is. Four steps: (1) the Holy Quran, (2) the Prophet (s.a.w.a.) and the Ahlul Bait (a.s.), (3) our scholars in books, (4) our scholars on other platforms, such as YouTube, blogs, WhatsApp and Telegram. The step follows the speaker, not the book. Record each argument's style and the attack it answers, with who made it and where; if not said, write that. Never guess.
 
@@ -45,7 +45,7 @@ ChatGPT, Gemini and Grok (new, being tried): you cannot add it yourself. Give yo
     Gemini, on the web, only for adults in the US with a personal Google account: open https://gemini.google.com, then Settings, Connected Apps, Add a custom app, and paste the address. If Google shows an error at the end, try again.
     Grok: open https://grok.com/connectors, press New Connector, then Custom, and paste the address.
     Grok Bot: give it the address and ask it to connect.
-The skill in step 3 is not made for these. They get the board, the library, and the short rules that come with the connector.
+The skill in step 3 is not made for these. They get the board, the library, and the guide and rules of the work, which the connector gives.
 
 Any other website: it cannot connect. The board accepts only Claude, ChatGPT, Gemini, Grok, and programs on the person's own computer.
 

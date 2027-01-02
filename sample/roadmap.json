@@ -1,6 +1,7 @@
 {
  "updated": "1 January 2027",
  "skill": "/kalam/kalam-research-0.0.zip",
+ "guide": {"guide.md": "# A made-up guide\n\nThe five sections.\n", "entry-standard.md": "# A made-up form of an entry\n", "style.md": "# A made-up page on style\n", "attack-standard.md": "# A made-up page on attacks\n", "checking.md": "# A made-up page on checking\n", "tags.csv": "list,word,now,meaning\ntopic,Lamps,,\ntopic,Old lamps,Lamps,\nstyle,Story,,A past event\n"},
  "pieces": [
   {"no": "Q0", "what": "Sort some made-up verses by topic", "where": "Sample Book of Lamps, p. 1", "status": "Open"},
   {"no": "Q1", "what": "A made-up argument on the names of Allah", "where": "Sample Book of Lamps, p. 5", "status": "Open"},

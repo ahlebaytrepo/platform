@@ -62,6 +62,14 @@ async def use(kept: Kept, person: str, calls: list[tuple[str, dict[str, Any]]]) 
         await session.initialize()
         answers = []
         for name, arguments in calls:
+            if name == "prompts":
+                listed = await session.list_prompts()
+                answers.append((False, {p.name: (await session.get_prompt(p.name, arguments)).messages[0].content.text for p in listed.prompts}))
+                continue
+            if name == "read_guide":  # plain text
+                got = await session.call_tool(name, arguments)
+                answers.append((bool(got.is_error), got.content[0].text))
+                continue
             got = await session.call_tool(name, arguments)
             text = got.content[0].text
             answers.append((bool(got.is_error), text if got.is_error else json.loads(text)))
@@ -115,6 +123,29 @@ class Agent(unittest.TestCase):
         self.assertEqual(ask(f"/api/pieces/{no}/comments/{theirs}/take-back", "", {})[0], 401)
         ask("/api/agents/disconnect", ali, {})
         ask(f"/api/pieces/{no}/remove", hasan, {})
+
+    def test_an_agent_gets_the_guide_with_its_work_by_prompt_and_by_tool(self) -> None:
+        ali = sign_in("ali@example.com", "Test Ali")
+        kept = Kept()
+        [(_, added)] = asyncio.run(use(kept, ali, [("add_item", ITEM)]))
+        no = added["item"]["no"]
+        [(_, before), (_, taken), (_, mine), (_, guide), (_, form), (wrong, _), (_, prompts)] = asyncio.run(use(kept, "", [
+            ("read_item", {"no": no}), ("take_item", {"no": no}), ("read_item", {"no": no}),
+            ("read_guide", {}), ("read_guide", {"page": "entry-standard.md"}), ("read_guide", {"page": "../app.py"}), ("prompts", {"no": no}),
+        ]))
+        self.assertNotIn("guide", before)
+        self.assertEqual((taken["guide"], mine["guide"]), (guide, guide))
+        self.assertIn("The five sections.", guide)
+        self.assertIn("- Lamps", guide)
+        self.assertNotIn("Old lamps", guide)
+        self.assertEqual((form, wrong), ("# A made-up form of an entry\n", True))
+        self.assertEqual(set(prompts), {"index_a_part", "compile_the_whole", "check_a_part"})
+        for text in prompts.values():
+            self.assertIn(guide, text)
+            self.assertIn(f"{no}, {ITEM['what']}", text)
+        ask(f"/api/pieces/{no}", ali, {"action": "give_back"})
+        ask(f"/api/pieces/{no}/remove", ali, {})
+        ask("/api/agents/disconnect", ali, {})
 
     def test_only_the_leads_agent_adds_in_another_members_name(self) -> None:
         lead, ali = sign_in("lead@example.com", "Test Lead"), sign_in("ali@example.com", "Test Ali")
