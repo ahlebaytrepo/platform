@@ -5,8 +5,8 @@ from typing import Annotated, Any, Literal
 import books
 import library
 from access import OFFLINE, SCOPE, Access
-from board import FILE_NAME, NOTE_LIMIT, Board, Person, Refused
-from forms import Kind, Section, Text
+from board import FILE_NAME, NOTE_LIMIT, PARTS_AT_ONCE, Board, Person, Refused
+from forms import Kind, NewSource, Parts, Section, SourceText, SourceType, Stance, Text
 from mcp.server import MCPServer
 from mcp.server.auth.middleware.auth_context import get_access_token
 from mcp.server.auth.settings import AuthSettings, ClientRegistrationOptions, RevocationOptions
@@ -18,6 +18,9 @@ INSTRUCTIONS = """The Kalam board: pieces of research on the questions of Kalam,
 
 How to work:
 - Start with read_board. Before you take or change an item, call read_item and read its comments: people leave guidance there.
+- The board is a list of sources (books, channels, blogs, sites, videos, papers, writers), each with parts. Several people can work on one source, each on their own parts.
+- A source's research page has five sections, in this order: (1) About the source; (2) Claims and logical arguments (Musbat), by topic; (3) Attacks and responses, by topic; (4) Style of argumentation; (5) Sources used. Record the work so that it fills them, with the page, exact words, translation and whether the whole narration was read.
+- A part's file ends with its style notes. A source with more than one part has one more piece that compiles the whole: it can be taken only when all other parts are indexed. Its file is whole-NAME.md: it finishes sections 1 and 4 from the style notes, names the parts it used, says which were not checked yet, and adds no entry.
 - Take an item before you work on it, so that no two people do the same one. When the work is finished, add its file with send_file, and call send_for_checking with a note that says what was found and where. Another person then checks it. You cannot mark it as done.
 - Take one part of one book, read every page, and record every argument on any topic. A channel, a blog, a site or a video series is a source like a book: its parts are posts, episodes or periods, and the link and the date stand in place of volume and page. Nobody works on a topic: do not begin a new piece that is one, such as Q5. Topics will be drawn from the books. Work already begun is finished as it is.
 - Four steps: (1) the Holy Quran, (2) the Prophet (s.a.w.a.) and the Ahlul Bait (a.s.), (3) our scholars in books, (4) our scholars on other platforms, such as YouTube, blogs, WhatsApp and Telegram. The step follows the speaker, not the book. Record each argument's style and the attack it answers, with who made it and where; if not said, write that. Never guess.
@@ -39,8 +42,33 @@ Where = Annotated[str, Field(description="Book, volume and page, verse, or minut
 Link = Annotated[str, Field(description="A web address that starts with https://, or empty", max_length=500)]
 Attack = Annotated[str | None, Field(description="The attack or claim being responded to, with who made it and where that is known. Only what the source says; never guess. Leave it out to keep what the item has", max_length=500)]
 SubmittedBy = Annotated[str, Field(description="Only for the lead: the name of the member it came from, as the board writes it. Leave it empty for your own person's items, or when it stays as it is", max_length=100)]
-InSection = Annotated[Section, Field(description="The key of the group it belongs to, such as G1 or S. read_board lists the groups with their names. Most of them are books")]
+InSection = Annotated[Section, Field(description="The key of the source or group it belongs to, such as G1 or O. read_board lists them with their names")]
+SourceName = Annotated[str, Field(description="The name of the source, such as the title of a book", min_length=3, max_length=100)]
+Author = Annotated[str, Field(description="Its author, or empty", max_length=200)]
+About = Annotated[str, Field(description="A sentence or two about it", max_length=500)]
+ResearchLink = Annotated[str, Field(description="The address of its research page, or empty", max_length=500)]
+BookLink = Annotated[str, Field(description="The address of its entry in Key Books, or empty", max_length=500)]
+Mark = Annotated[Stance, Field(description="Empty, unless it attacks Shia beliefs or the Holy Quran")]
+SourceKey = Annotated[str, Field(description="The key of the source, from read_board, such as G3", max_length=10)]
 GroupName = Annotated[str, Field(description="The name of the group, in a few words", min_length=3, max_length=100, pattern=r"^[^\r\n]+$")]
+
+
+def wanted_source(group: dict[str, Any], source: str) -> bool:
+    return not source or group["key"].lower() == source.lower() or all(w in f"{group['title']} {group['author']}".lower() for w in source.lower().split())
+
+
+def about_group(group: dict[str, Any], pieces: list[dict[str, Any]]) -> dict[str, Any]:
+    """A group for an agent: a source also with its fields, where it stands and who has its parts."""
+    found = {k: group[k] for k in ("key", "title", "by")}
+    if not group["type"]:
+        return found
+    people: dict[str, list[str]] = {}
+    for p in pieces:
+        if p["section"] == group["key"] and p["holder"] and not p["removed"]:
+            people.setdefault(p["holder"], []).append(p["no"])
+    fields = {k: group[k] for k in ("type", "author", "about", "link", "book_link", "stance") if group[k]}
+    state: dict[str, Any] = group["state"]
+    return found | fields | state | {"people": [{"name": name, "parts": parts} for name, parts in people.items()]}
 
 
 def make(board: Board, access: Access, person_of: Callable[[str], Person | None], issuer: str, resource: str, file_address: str) -> MCPServer:
@@ -160,26 +188,81 @@ def make(board: Board, access: Access, person_of: Callable[[str], Person | None]
         status: Annotated[str, Field(description="Open, In progress, Needs checking, Later or Done; empty for all")] = "",
         person: Annotated[str, Field(description="Only items this person submitted or works on")] = "",
         only_mine: Annotated[bool, Field(description="Only items that the person you act for has taken")] = False,
+        source: Annotated[str, Field(description="Only one source: its key, such as G3, or words of its name; empty for all", max_length=100)] = "",
     ) -> dict[str, Any]:
-        """List the items on the board: number, text, place, status, who submitted it, who has it, and how many comments."""
+        """List the sources and their parts. A source (in groups) has its type, its status (pending, progress or indexed), how many parts are indexed, and who has which part now. An item is a part: number, text, place, status, who submitted it, who has it, and how many comments. whole: it compiles its source; waits: it cannot be taken yet."""
         person_now = me()
         words = search.lower().split()
-        keep = ("no", "kind", "section", "what", "where", "link", "attack", "status", "holder", "done_by", "by", "mine", "changed", "comments", "at")
+        keep = ("no", "kind", "section", "what", "where", "link", "attack", "status", "whole", "waits", "holder", "done_by", "by", "mine", "changed", "comments", "at")
+        every, all_groups = board.view(person_now)
+        groups = [g for g in all_groups if not g["removed"] and wanted_source(g, source)]
+        keys = {g["key"] for g in groups}
         found = [
             {k: p[k] for k in keep}
-            for p in board.pieces(person_now)
+            for p in every
             if not p["removed"]
+            and (not source or p["section"] in keys)
             and (not status or p["status"].lower() == status.lower())
             and (not person or person.lower() in " ".join(filter(None, (p["by"], p["holder"], p["done_by"]))).lower())
             and (not only_mine or p["mine"])
             and all(w in " ".join(map(str, (p["no"], p["what"], p["where"], p["kind"], p["attack"]))).lower() for w in words)
         ]
-        return {"you_act_for": person_now.name, "groups": [{k: g[k] for k in ("key", "title", "by")} for g in board.groups() if not g["removed"]], "count": len(found), "items": found}
+        return {"you_act_for": person_now.name, "groups": [about_group(g, every) for g in groups], "count": len(found), "items": found}
 
     @server.tool(annotations=READ)
     def read_item(no: No) -> dict[str, Any]:
         """Read one item in full: its text and version, every comment, and the earlier versions."""
         return show(no)
+
+    def source_text(model: type[SourceText], **given: Any) -> Any:
+        try:
+            return model.model_validate(given)
+        except ValueError as error:
+            raise ToolError(f"The source was not accepted: {error}") from error
+
+    def one_source(key: str) -> dict[str, Any]:
+        person_now = me()
+        every, groups = board.view(person_now)
+        return about_group(next(g for g in groups if g["key"] == key), every)
+
+    @server.tool(annotations=WRITE)
+    def add_source(type: SourceType, name: SourceName, author: Author = "", about: About = "", link: ResearchLink = "", book_link: BookLink = "", stance: Mark = "", volumes: Annotated[int, Field(description="For a book: how many volumes, to make one part for each", ge=0, le=PARTS_AT_ONCE)] = 0) -> dict[str, Any]:
+        """Add a source that is not on the board. Look with read_board first. It shows at once on the open page, so leave out names of members and private matters. Then add its parts with add_parts, unless volumes made them."""
+        given = source_text(NewSource, title=name, type=type, author=author, about=about, link=link, book_link=book_link, stance=stance, volumes=volumes)
+        try:
+            return one_source(board.add_source(given.source(), me(), given.volumes))
+        except Refused as error:
+            raise ToolError(str(error)) from error
+
+    @server.tool(annotations=WRITE)
+    def change_source(key: SourceKey, type: SourceType | None = None, name: SourceName | None = None, author: Author | None = None, about: About | None = None, link: ResearchLink | None = None, book_link: BookLink | None = None, stance: Mark | None = None) -> dict[str, Any]:
+        """Change what is said about a source. Send only what changes. Do this only when your person asks for it."""
+        now = next((g for g in board.groups() if g["key"] == key and not g["removed"]), None)
+        if now is None:
+            raise ToolError("There is no such source.")
+        given = {"title": name, "type": type, "author": author, "about": about, "link": link, "book_link": book_link, "stance": stance}
+        given_source = source_text(SourceText, **{k: now[k] if v is None else v for k, v in given.items()})
+        try:
+            board.change_source(key, given_source.source(), me())
+        except Refused as error:
+            raise ToolError(str(error)) from error
+        return one_source(key)
+
+    @server.tool(annotations=WRITE)
+    def add_parts(
+        source: SourceKey,
+        names: Annotated[list[str] | None, Field(description="The names of the parts, such as the chapters of a book, in order", max_length=PARTS_AT_ONCE)] = None,
+        word: Annotated[str, Field(description="Or a word for a range, such as Volume, Juz or Episode", max_length=30)] = "",
+        first: Annotated[int, Field(ge=0, le=100_000)] = 0,
+        last: Annotated[int, Field(ge=0, le=100_000)] = 0,
+    ) -> dict[str, Any]:
+        """Add parts to a source, for people to take: a list of names (chapters), or a range such as Volume 1 to 50. At most 120 at once. The board itself makes the piece that compiles the whole."""
+        try:
+            given = Parts.model_validate({"names": names or [], "word": word, "first": first, "last": last})
+            added = board.add_parts(source, given.all_names(), me())
+        except (ValueError, Refused) as error:
+            raise ToolError(f"The parts were not added: {error}") from error
+        return {"added": added, "source": one_source(source)}
 
     @server.tool(annotations=WRITE)
     def add_group(name: GroupName) -> dict[str, Any]:
