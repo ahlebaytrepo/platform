@@ -53,6 +53,14 @@ class Books(unittest.TestCase):
                 with self.assertRaises(books.NotFound):
                     asyncio.run(books.grep("فساد", ["../etc"], 10, 0))
 
+    def test_a_search_that_stops_part_way_is_not_taken_as_nothing_found(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            fake = Path(folder, "rg")
+            fake.write_text("#!/bin/sh\nexit 101\n", encoding="utf-8")
+            fake.chmod(0o755)
+            with patch.dict("os.environ", {"PATH": folder}), self.assertRaisesRegex(books.BadPattern, "before the end"):
+                books.matches("ab", [Path(folder)])
+
     def test_openiti_books_are_found_by_english_name_and_name_their_edition(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder, "pages.db")

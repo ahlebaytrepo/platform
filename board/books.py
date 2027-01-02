@@ -195,6 +195,8 @@ def matches(pattern: str, files: list[Path]) -> tuple[list[tuple[str, int, int, 
         raise BadPattern("This search took too long. Use a narrower pattern, or name the books.")
     if run.returncode == 2 and not found:
         raise BadPattern(f"ripgrep did not accept the pattern: {errors[:300]}")
+    if run.returncode not in (0, 1, 2):  # it stopped part way, as it can on a wide pattern: what it found is not all there is
+        raise BadPattern("This search stopped before the end. Use a narrower pattern, with shorter gaps, or name the books.")
     return found, False
 
 
