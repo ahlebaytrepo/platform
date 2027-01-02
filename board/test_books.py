@@ -53,6 +53,22 @@ class Books(unittest.TestCase):
                 with self.assertRaises(books.NotFound):
                     asyncio.run(books.grep("فساد", ["../etc"], 10, 0))
 
+    def test_a_search_that_stops_part_way_is_not_taken_as_nothing_found(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            fake = Path(folder, "rg")
+            fake.write_text("#!/bin/sh\nexit 101\n", encoding="utf-8")
+            fake.chmod(0o755)
+            with patch.dict("os.environ", {"PATH": folder}), self.assertRaisesRegex(books.BadPattern, "before the end"):
+                books.matches("ab", [Path(folder)])
+
+    @unittest.skipUnless(shutil.which("rg"), "needs ripgrep")
+    def test_grep_finds_and_with_or_without_a_space(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            Path(folder, "01913.txt").write_text("1:1:لا جبر ولا تفويض\n1:2:لا جبر و لا تفويض\n1:3:وجد\n", encoding="utf-8")
+            for pattern in ("لا جبر ولا تفويض", "لا جبر و لا تفويض", "جبر.{0,3}ولا", "(ولا|xx) تفويض"):
+                self.assertEqual(len(books.matches(pattern, [Path(folder)])[0]), 2, pattern)
+            self.assertEqual(len(books.matches("[^و]جد|^1:3:وجد", [Path(folder)])[0]), 1)
+
     def test_openiti_books_are_found_by_english_name_and_name_their_edition(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder, "pages.db")

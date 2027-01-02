@@ -31,6 +31,14 @@ GREP_WAITING = 4  # more than this and the next is told to come back
 SAME = str.maketrans("أإآٱىیئکةۀؤ", "اااايييكههو", "\u064b\u064c\u064d\u064e\u064f\u0650\u0651\u0652\u0653\u0654\u0655\u0670\u0640\u200b\u200c\u200d\u200e\u200f\ufeff" + "".join(map(chr, range(0x06D6, 0x06EE))))
 
 
+# Some copies type the "and" before a word with a space after it (و لا), others without (ولا): a search finds both.
+AND = re.compile(r"(?<![ء-ي\[^\\])و ?(?=[ء-ي])")
+
+
+def for_rg(pattern: str) -> str:
+    return AND.sub("و ?", pattern.translate(SAME))
+
+
 class NotFound(Exception):
     """No such book or page. The message is shown to the agent."""
 
@@ -160,7 +168,7 @@ class BadPattern(Exception):
 def matches(pattern: str, files: list[Path]) -> tuple[list[tuple[str, int, int, str]], bool]:
     """(book, volume, page, the words around) for each matching line, and whether there were more than we count."""
     # One thread, so that results stream to us and rg does not hold a whole file of them in memory.
-    command = ["rg", "--json", "--threads", "1", "--ignore-case", "--no-config", "--regexp", pattern.translate(SAME), "--", *map(str, files)]
+    command = ["rg", "--json", "--threads", "1", "--ignore-case", "--no-config", "--regexp", for_rg(pattern), "--", *map(str, files)]
     found: list[tuple[str, int, int, str]] = []
     with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as run:  # noqa: S603 (no shell; the pattern follows --regexp and the paths are checked)
         late = threading.Event()
@@ -195,6 +203,8 @@ def matches(pattern: str, files: list[Path]) -> tuple[list[tuple[str, int, int, 
         raise BadPattern("This search took too long. Use a narrower pattern, or name the books.")
     if run.returncode == 2 and not found:
         raise BadPattern(f"ripgrep did not accept the pattern: {errors[:300]}")
+    if run.returncode not in (0, 1, 2):  # it stopped part way, as it can on a wide pattern: what it found is not all there is
+        raise BadPattern("This search stopped before the end. Use a narrower pattern, with shorter gaps, or name the books.")
     return found, False
 
 
