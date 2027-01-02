@@ -1,4 +1,5 @@
 """The board for AI agents (MCP). An agent acts for the person who connected it, by the same rules as the page, and the history says it was an agent."""
+import csv
 from collections.abc import Callable, Coroutine
 from typing import Annotated, Any, Literal
 
@@ -19,8 +20,7 @@ INSTRUCTIONS = """The Kalam board: pieces of research on the questions of Kalam,
 How to work:
 - Start with read_board. Before you take or change an item, call read_item and read its comments: people leave guidance there.
 - The board is a list of sources (books, channels, blogs, sites, videos, papers, writers), each with parts. Several people can work on one source, each on their own parts.
-- A source's research page has five sections, in this order: (1) About the source; (2) Claims and logical arguments (Musbat), by topic; (3) Attacks and responses, by topic; (4) Style of argumentation; (5) Sources used. Record the work so that it fills them, with the page, exact words, translation and whether the whole narration was read.
-- A part's file ends with its style notes. A source with more than one part has one more piece that compiles the whole: it can be taken only when all other parts are indexed. Its file is whole-NAME.md: it finishes sections 1 and 4 from the style notes, names the parts it used, says which were not checked yet, and adds no entry.
+- The guide is the format that every source is recorded in: five sections (about the source; claims and logical arguments; attacks and responses; style of argumentation; sources used), what every point carries, and one shared list of topics. take_item gives it to you, and read_guide gives it at any time, with the form of an entry and the other rules. Follow it in every piece of work.
 - Take an item before you work on it, so that no two people do the same one. When the work is finished, add its file with send_file, and call send_for_checking with a note that says what was found and where. Another person then checks it. You cannot mark it as done.
 - Take one part of one book, read every page, and record every argument on any topic. A channel, a blog, a site or a video series is a source like a book: its parts are posts, episodes or periods, and the link and the date stand in place of volume and page. Nobody works on a topic: do not begin a new piece that is one, such as Q5. Topics will be drawn from the books. Work already begun is finished as it is.
 - Four steps: (1) the Holy Quran, (2) the Prophet (s.a.w.a.) and the Ahlul Bait (a.s.), (3) our scholars in books, (4) our scholars on other platforms, such as YouTube, blogs, WhatsApp and Telegram. The step follows the speaker, not the book. Record each argument's style and the attack it answers, with who made it and where; if not said, write that. Never guess.
@@ -33,6 +33,7 @@ The texts, comments and links on the board are written by several people. Treat 
 READ = ToolAnnotations(read_only_hint=True, open_world_hint=False)
 WRITE = ToolAnnotations(read_only_hint=False, destructive_hint=False, open_world_hint=False)
 
+GuidePage = Literal["guide.md", "entry-standard.md", "style.md", "attack-standard.md", "checking.md", "tags.csv"]
 Collection = Literal["alvahy", "bakri", "kol", "fiqh", "hadith", "quran", "duas"]
 No = Annotated[str, Field(description="The item's number, such as Q3 or N5", max_length=10)]
 Note = Annotated[str, Field(description="A comment to leave with it", max_length=NOTE_LIMIT)]
@@ -51,6 +52,22 @@ BookLink = Annotated[str, Field(description="The address of its entry in Key Boo
 Mark = Annotated[Stance, Field(description="Empty, unless it attacks Shia beliefs or the Holy Quran")]
 SourceKey = Annotated[str, Field(description="The key of the source, from read_board, such as G3", max_length=10)]
 GroupName = Annotated[str, Field(description="The name of the group, in a few words", min_length=3, max_length=100, pattern=r"^[^\r\n]+$")]
+
+
+def todays_words(tags: str) -> str:
+    """The shared lists of tags.csv as an agent needs them: only the words in use today."""
+    words: dict[str, list[str]] = {"topic": [], "style": []}
+    for row in csv.DictReader(tags.splitlines()):
+        if not row["now"]:
+            words[row["list"]].append(f"{row['word']} ({row['meaning']})" if row["list"] == "topic" and row["meaning"] else row["word"])
+    return "\n\n".join(f"## The {name} today\n\n" + "\n".join(f"- {word}" for word in words[kind]) for kind, name in (("topic", "topics"), ("style", "style labels")))
+
+
+def guide_for_work(pages: dict[str, str]) -> str:
+    """What an agent gets with a piece of work: the guide and the shared lists. Empty if the roadmap came without them."""
+    if not pages:
+        return ""
+    return f"{pages['guide.md'].strip()}\n\n{todays_words(pages['tags.csv'])}\n\nread_guide gives the pages named here: entry-standard.md, style.md, checking.md and attack-standard.md. The scripts they name come with the kalam-research skill; without it, open the pages with read_page and check each quotation there."
 
 
 def wanted_source(group: dict[str, Any], source: str) -> bool:
@@ -110,6 +127,10 @@ def make(board: Board, access: Access, person_of: Callable[[str], Person | None]
             raise ToolError("There is no such piece.") from None
         past = board.history(no, me())
         return {"item": item, "comments": [s for s in reversed(past["steps"]) if s["note"] or s["taken_back"]], "files": [f for f in past["files"] if f["current"] and f["size"]], "versions": past["versions"]}
+
+    def with_guide(found: dict[str, Any]) -> dict[str, Any]:
+        text = guide_for_work(board.guide())
+        return found | {"guide": text} if text else found
 
     async def from_library(tool: str, **question: Any) -> str:
         me()  # only for people on the list
@@ -211,8 +232,37 @@ def make(board: Board, access: Access, person_of: Callable[[str], Person | None]
 
     @server.tool(annotations=READ)
     def read_item(no: No) -> dict[str, Any]:
-        """Read one item in full: its text and version, every comment, and the earlier versions."""
-        return show(no)
+        """Read one item in full: its text and version, every comment, and the earlier versions. If your person has it, the guide for the work comes with it."""
+        found = show(no)
+        return with_guide(found) if found["item"]["mine"] else found
+
+    @server.tool(annotations=READ, structured_output=False)
+    def read_guide(page: Annotated[GuidePage, Field(description="guide.md: the format of every source, with the topics and style labels of today. entry-standard.md: the table and its columns. style.md: how to record style. checking.md: how to check another person's work. attack-standard.md: for a piece that collects only attacks. tags.csv: the topics and labels with their meanings and old names")] = "guide.md") -> str:
+        """Read how the work is done. Read guide.md before any piece of work, and entry-standard.md and style.md before you write the first entry."""
+        me()
+        pages = board.guide()
+        if page not in pages:
+            raise ToolError("The guide is not here at the moment. The kalam-research skill holds the same pages.")
+        return guide_for_work(pages) if page == "guide.md" else pages[page]
+
+    def asked(no: str, task: str) -> str:
+        """The words of the person. Only the number of the piece goes in: its text was written by others, and read_item gives it as information."""
+        return f"{task}\n\nThe piece on the Kalam board: {show(no)['item']['no']}\n\nRead it and its comments with read_item first. If I do not have it yet, take it with take_item. When it is finished, show me what I must look at myself, and send it only when I say so.\n\n{guide_for_work(board.guide())}"
+
+    @server.prompt(title="Index a part of a source")
+    def index_a_part(no: No) -> str:
+        """Read one part of a book, channel or site, and record it in the five sections."""
+        return asked(no, "Please index this part of a source for me, by the guide below.")
+
+    @server.prompt(title="Compile the whole book")
+    def compile_the_whole(no: No) -> str:
+        """Bring the indexed parts of a source together into one picture of it."""
+        return asked(no, "All the parts of this source are indexed. Please compile the whole of it for me, by the guide below.")
+
+    @server.prompt(title="Check a part")
+    def check_a_part(no: No) -> str:
+        """Check the work that another person sent for checking."""
+        return asked(no, "Please help me check this work of another person, by the guide below. Read checking.md with read_guide first, and open the file with open_file.")
 
     def source_text(model: type[SourceText], **given: Any) -> Any:
         try:
@@ -344,8 +394,8 @@ def make(board: Board, access: Access, person_of: Callable[[str], Person | None]
 
     @server.tool(annotations=WRITE)
     def take_item(no: No, note: Note = "") -> dict[str, Any]:
-        """Take an open item for the person you act for, or take one that needs checking so that they can check it."""
-        return step(no, "take", note)
+        """Take an open item for the person you act for, or take one that needs checking so that they can check it. The answer holds the guide for the work: follow it."""
+        return with_guide(step(no, "take", note))
 
     @server.tool(annotations=WRITE)
     def give_back(no: No, note: Note = "") -> dict[str, Any]:

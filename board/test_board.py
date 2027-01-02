@@ -649,6 +649,13 @@ class BoardRules(unittest.TestCase):
         for name in ("Ali", "Hasan", "private note"):
             self.assertNotIn(name, json.dumps(road))
 
+    def test_the_guide_is_for_agents_and_not_in_the_open_roadmap(self) -> None:
+        self.assertEqual(self.board.guide(), {})
+        road = json.loads(self.roadmap.read_text(encoding="utf-8"))
+        self.roadmap.write_text(json.dumps(road | {"guide": {"guide.md": "# The guide"}}), encoding="utf-8")
+        self.assertEqual(self.board.guide(), {"guide.md": "# The guide"})
+        self.assertNotIn("guide", self.board.roadmap())
+
     def test_a_board_from_before_sources_still_opens(self) -> None:
         database = self.roadmap.with_name("old.db")
         with sqlite3.connect(database) as db:

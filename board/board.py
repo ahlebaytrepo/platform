@@ -686,9 +686,15 @@ class Board:
         start = from_file(self._road()).get(no)
         return {"files": [{**f, "agent": bool(f["agent"]), "current": bool(f["current"])} for f in map(dict, files)], "steps": [{**s, "agent": bool(s["agent"]), "mine": bool(s["mine"]), "taken_back": bool(s["taken_back"])} for s in map(dict, steps)], "versions": [*versions, {"id": START, "action": "start", "name": None, "agent": False, "at": None, "submitter": None, **asdict(start.item)}] if start else versions}
 
+    def guide(self) -> dict[str, str]:
+        """The pages of the skill that say how the work is done, by name. They come with the published roadmap, and are written only there."""
+        pages: dict[str, str] = self._road().get("guide", {})
+        return pages
+
     def roadmap(self) -> dict[str, Any]:
         """roadmap.json as the roadmap page and the skill read it, live, and with nothing about people."""
         road = self._road()
+        road.pop("guide", None)  # only for agents, through the connector
         with self._open() as db:
             pieces, _ = self._all(db)
             groups = self._groups(db)
