@@ -246,8 +246,8 @@ def make(board: Board, access: Access, person_of: Callable[[str], Person | None]
         return guide_for_work(pages) if page == "guide.md" else pages[page]
 
     def asked(no: str, task: str) -> str:
-        item = show(no)["item"]
-        return f"{task}\n\nThe piece on the Kalam board: {item['no']}, {item['what']}\n\nRead it and its comments with read_item first. If I do not have it yet, take it with take_item. When it is finished, show me what I must look at myself, and send it only when I say so.\n\n{guide_for_work(board.guide())}"
+        """The words of the person. Only the number of the piece goes in: its text was written by others, and read_item gives it as information."""
+        return f"{task}\n\nThe piece on the Kalam board: {show(no)['item']['no']}\n\nRead it and its comments with read_item first. If I do not have it yet, take it with take_item. When it is finished, show me what I must look at myself, and send it only when I say so.\n\n{guide_for_work(board.guide())}"
 
     @server.prompt(title="Index a part of a source")
     def index_a_part(no: No) -> str:

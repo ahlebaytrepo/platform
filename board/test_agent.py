@@ -142,7 +142,8 @@ class Agent(unittest.TestCase):
         self.assertEqual(set(prompts), {"index_a_part", "compile_the_whole", "check_a_part"})
         for text in prompts.values():
             self.assertIn(guide, text)
-            self.assertIn(f"{no}, {ITEM['what']}", text)
+            self.assertIn(f"The piece on the Kalam board: {no}\n", text)
+            self.assertNotIn(ITEM["what"], text)  # written by others, so it is not put in the person's mouth
         ask(f"/api/pieces/{no}", ali, {"action": "give_back"})
         ask(f"/api/pieces/{no}/remove", ali, {})
         ask("/api/agents/disconnect", ali, {})
