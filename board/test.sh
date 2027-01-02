@@ -3,7 +3,7 @@
 cd "$(dirname "$0")" || exit 1
 source ./settings_local.sh
 case "$1" in
-  rules) exec ./py.sh -m unittest test_board test_access test_library test_books ;;
+  rules) exec ./py.sh -m unittest test_board test_access test_library test_books test_public ;;
   web)
     folder=$(mktemp -d) || exit 1
     trap 'rm -rf "$folder"' EXIT
