@@ -11,8 +11,15 @@ from typing import Any
 
 NOTE_LIMIT = 2000
 HISTORY_LIMIT = 200
-ITEMS_LIMIT = 1000
-GROUPS_LIMIT = 40  # that people add
+ITEMS_LIMIT = 5000
+GROUPS_LIMIT = 200  # that people add
+PARTS_AT_ONCE = 120
+TYPES = ("Book", "Channel", "Blog", "Site", "Videos", "Paper", "Writer")  # of a source; a group without a type is no source
+STANCES = ("", "Attacks Shia beliefs", "Attacks the Holy Quran")
+SOURCE_FIELDS = ("type", "author", "about", "link", "book_link", "stance")
+INDEXED = ("Needs checking", "Done")
+WHOLE = "compile the whole book"
+WHOLE_WHERE = "Read the files of all the parts. Finish About the source and Style of argumentation from the style notes of each part."
 FILE_LIMIT = 1_000_000  # bytes
 FILES_LIMIT = 100  # versions kept with one piece
 FILE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ._()-]{0,80}\.(md|csv|txt)")  # what the skill makes; safe in an address, a command and a download
@@ -76,6 +83,19 @@ class Item:
 
 
 @dataclass(frozen=True)
+class Source:
+    """What people can say about a source, which is a group with a type."""
+
+    title: str
+    type: str
+    author: str = ""
+    about: str = ""
+    link: str = ""  # its research page
+    book_link: str = ""  # its entry in Key Books
+    stance: str = ""
+
+
+@dataclass(frozen=True)
 class State:
     status: str
     holder: str | None = None  # email
@@ -94,6 +114,7 @@ class Piece:
     version: int = START
     by: str | None = None  # who submitted it; nobody named means the lead, who wrote the first pieces
     added: bool = False  # on the board, so it is not in roadmap.json
+    whole: bool = False  # compiles its source from all the other parts
     changed_by: str | None = None
     at: str | None = None  # of the last thing that happened
     comments: int = 0
@@ -182,6 +203,54 @@ def is_new(piece: Piece) -> bool:
     return bool(piece.added or piece.found) and piece.state.status != "Done"
 
 
+def parts_of(key: str, pieces: dict[str, Piece]) -> tuple[list[Piece], Piece | None]:
+    """The parts of a group that are not removed, and apart from them the piece that compiles it."""
+    inside = [p for p in pieces.values() if p.item.section == key and not p.removed]
+    return [p for p in inside if not p.whole], next((p for p in inside if p.whole), None)
+
+
+def all_indexed(parts: list[Piece]) -> bool:
+    return len(parts) > 1 and all(p.state.status in INDEXED for p in parts)
+
+
+def source_state(parts: list[Piece], whole: Piece | None) -> dict[str, Any]:
+    """Where a source stands. The page and the connector both show this, so it is worked out only here."""
+    needed = whole if len(parts) > 1 else None  # a source with one part needs no compiling
+    every = [*parts, needed] if needed else parts
+    indexed = sum(p.state.status in INDEXED for p in parts)
+    if every and all(p.state.status in INDEXED for p in every):
+        status = "indexed"
+    elif indexed or any(p.state.status == "In progress" for p in every):
+        status = "progress"
+    else:
+        status = "pending"
+    compiling = ""  # "open" or "taken": all parts are indexed, and the compiling is not
+    if needed and all_indexed(parts) and needed.state.status not in INDEXED:
+        compiling = "taken" if needed.state.holder else "open"
+    return {"status": status, "checked": status == "indexed" and all(p.state.status == "Done" for p in every), "parts": len(parts), "indexed": indexed, "compiling": compiling}
+
+
+def waits(piece: Piece, pieces: dict[str, Piece]) -> bool:
+    """Whether the compiling piece cannot be started yet."""
+    return piece.whole and piece.state.status == "Open" and not all_indexed(parts_of(piece.item.section, pieces)[0])
+
+
+def numbered(word: str, first: int, last: int) -> list[str]:
+    """The names of a range of parts, such as Volume 1 to Volume 50."""
+    if not word.strip() or first < 0 or last < first:
+        raise Refused("Give a word such as Volume, and a first and a last number.")
+    if last - first >= PARTS_AT_ONCE:
+        raise Refused(f"At most {PARTS_AT_ONCE} parts can be added at once.")
+    return [f"{word.strip()} {n}" for n in range(first, last + 1)]
+
+
+def check_source(source: Source) -> None:
+    if source.type not in TYPES:
+        raise Refused(f"The type of a source is one of: {', '.join(TYPES)}.")
+    if source.stance not in STANCES:
+        raise Refused(f"The mark of a source is empty, or one of: {', '.join(STANCES[1:])}.")
+
+
 def item_of(row: sqlite3.Row) -> Item:
     return Item(row["kind"], row["section"], row["what"], row["place"], row["link"], row["attack"])
 
@@ -211,19 +280,21 @@ class Board:
         self._database = database
         self._members = members
         with self._open() as db:
-            for table in TABLES:
-                db.execute(table)
-            for name in ("steps", "versions"):
-                if "agent" not in [column["name"] for column in db.execute(f"pragma table_info({name})")]:
-                    db.execute(f"alter table {name} add column agent integer not null default 0")
-            if "submitter" not in [column["name"] for column in db.execute("pragma table_info(versions)")]:
-                db.execute("alter table versions add column submitter text")  # a name; empty when it stays as it was
-            if "attack" not in [column["name"] for column in db.execute("pragma table_info(versions)")]:
-                db.execute("alter table versions add column attack text not null default ''")
-            if "version" not in [column["name"] for column in db.execute("pragma table_info(steps)")]:
-                db.execute("alter table steps add column version integer not null default 0")
-            if "last_file" not in [column["name"] for column in db.execute("pragma table_info(steps)")]:
-                db.execute("alter table steps add column last_file integer not null default 0")
+            self._migrate(db)
+
+    @staticmethod
+    def _migrate(db: sqlite3.Connection) -> None:
+        """Make the tables, and add the columns that a database from an earlier board lacks."""
+        def missing(table: str, column: str) -> bool:
+            return column not in [c["name"] for c in db.execute(f"pragma table_info({table})")]
+
+        for table in TABLES:
+            db.execute(table)
+        added = [("steps", "agent", "integer not null default 0"), ("versions", "agent", "integer not null default 0"), ("versions", "submitter", "text"),  # a name; empty when it stays as it was
+                 ("versions", "attack", "text not null default ''"), ("steps", "version", "integer not null default 0"), ("steps", "last_file", "integer not null default 0"), ("versions", "whole", "integer not null default 0")]
+        for table, column, kind in [*added, *(("groups", name, "text not null default ''") for name in SOURCE_FIELDS)]:
+            if missing(table, column):
+                db.execute(f"alter table {table} add column {column} {kind}")
 
     @contextmanager
     def _open(self) -> Iterator[sqlite3.Connection]:
@@ -254,7 +325,7 @@ class Board:
             if piece is None:
                 if row["action"] != "add":
                     continue  # its piece has left roadmap.json
-                piece = pieces[row["piece"]] = Piece(row["piece"], item_of(row), State("Open"), by=row["name"], added=True)
+                piece = pieces[row["piece"]] = Piece(row["piece"], item_of(row), State("Open"), by=row["name"], added=True, whole=bool(row["whole"]))
             piece.by = row["submitter"] or piece.by
             piece.item, piece.version, piece.changed_by, piece.at = item_of(row), row["id"], row["name"], row["at"]
             piece.removed = bool(row["removed"])
@@ -285,8 +356,8 @@ class Board:
     def _keep(db: sqlite3.Connection, piece: Piece, action: str, person: Person, submitter: str | None = None) -> None:
         item = piece.item
         db.execute(
-            "insert into versions (piece, action, kind, section, what, place, link, attack, removed, email, name, agent, at, submitter) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-            (piece.no, action, item.kind, item.section, item.what, item.where, item.link, item.attack, piece.removed, person.email, person.name, person.agent, now(), submitter),
+            "insert into versions (piece, action, kind, section, what, place, link, attack, removed, whole, email, name, agent, at, submitter) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (piece.no, action, item.kind, item.section, item.what, item.where, item.link, item.attack, piece.removed, piece.whole, person.email, person.name, person.agent, now(), submitter),
         )
 
     def _submitter(self, name: str, person: Person) -> str | None:
@@ -302,23 +373,35 @@ class Board:
     @staticmethod
     def _groups(db: sqlite3.Connection) -> dict[str, dict[str, Any]]:
         """Every group by key. A removed one stays in the list, since an item in it may be brought back."""
-        groups: dict[str, dict[str, Any]] = {key: {"key": key, "title": title, "by": None, "removed": False} for key, title in SECTIONS.items()}
-        for row in db.execute("select key, title, removed, name from groups order by id"):
+        empty = dict.fromkeys(SOURCE_FIELDS, "")
+        groups: dict[str, dict[str, Any]] = {key: {"key": key, "title": title, "by": None, "removed": False, **empty} for key, title in SECTIONS.items()}
+        for row in db.execute("select * from groups order by id"):
             by = groups[row["key"]]["by"] if row["key"] in groups else row["name"]
-            groups[row["key"]] = {"key": row["key"], "title": row["title"], "by": by, "removed": bool(row["removed"])}
+            groups[row["key"]] = {"key": row["key"], "title": row["title"], "by": by, "removed": bool(row["removed"]), **{name: row[name] for name in SOURCE_FIELDS}}
         return groups
+
+    @staticmethod
+    def _with_state(groups: dict[str, dict[str, Any]], pieces: dict[str, Piece]) -> list[dict[str, Any]]:
+        inside: dict[str, dict[str, Piece]] = {}
+        for p in pieces.values():
+            inside.setdefault(p.item.section, {})[p.no] = p
+        return [g | {"state": source_state(*parts_of(g["key"], inside.get(g["key"], {}))) if g["type"] else None} for g in groups.values()]
 
     def groups(self) -> list[dict[str, Any]]:
         with self._open() as db:
-            return list(self._groups(db).values())
+            return self._with_state(self._groups(db), self._all(db)[0])
 
-    def _keep_group(self, db: sqlite3.Connection, key: str, title: str, removed: bool, person: Person) -> None:
-        db.execute("insert into groups (key, title, removed, email, name, agent, at) values (?,?,?,?,?,?,?)", (key, title, removed, person.email, person.name, person.agent, now()))
+    def _keep_group(self, db: sqlite3.Connection, group: dict[str, Any], person: Person) -> None:
+        names = ("key", "title", "removed", *SOURCE_FIELDS)
+        db.execute(
+            f"insert into groups ({', '.join(names)}, email, name, agent, at) values ({','.join('?' * (len(names) + 4))})",  # noqa: S608  the names are our own
+            (*(group[name] for name in names), person.email, person.name, person.agent, now()),
+        )
 
     @staticmethod
     def _fresh_title(title: str, groups: dict[str, dict[str, Any]], key: str = "") -> None:
         if any(g["title"].casefold() == title.casefold() and not g["removed"] and g["key"] != key for g in groups.values()):
-            raise Refused("There is already a group with this name.")
+            raise Refused("There is already a source or group with this name.")
 
     @staticmethod
     def _own_group(key: str, groups: dict[str, dict[str, Any]]) -> dict[str, Any]:
@@ -326,31 +409,99 @@ class Board:
             raise Refused("There is no such group.")
         return groups[key]
 
+    def _new_group(self, db: sqlite3.Connection, fields: dict[str, Any], person: Person) -> str:
+        groups = self._groups(db)
+        count = len(groups) - len(SECTIONS)
+        if count >= GROUPS_LIMIT:
+            raise Refused("The board has no room for more sources or groups.")
+        self._fresh_title(fields["title"], groups)
+        key = f"G{count + 1}"
+        self._keep_group(db, dict.fromkeys(SOURCE_FIELDS, "") | fields | {"key": key, "removed": False}, person)
+        return key
+
     def add_group(self, title: str, person: Person) -> str:
         with self._open() as db:
-            groups = self._groups(db)
-            count = len(groups) - len(SECTIONS)
-            if count >= GROUPS_LIMIT:
-                raise Refused("The board has no room for more groups.")
-            self._fresh_title(title, groups)
-            key = f"G{count + 1}"
-            self._keep_group(db, key, title, False, person)
-        return key
+            return self._new_group(db, {"title": title}, person)
 
     def rename_group(self, key: str, title: str, person: Person) -> None:
         with self._open() as db:
             groups = self._groups(db)
-            self._own_group(key, groups)
+            group = self._own_group(key, groups)
             self._fresh_title(title, groups, key)
-            self._keep_group(db, key, title, False, person)
+            self._keep_group(db, group | {"title": title}, person)
 
     def remove_group(self, key: str, person: Person) -> None:
+        """Remove an empty group or source."""
         only_people("remove", person)
         with self._open() as db:
             group = self._own_group(key, self._groups(db))
             if any(p.item.section == key and not p.removed for p in self._all(db)[0].values()):
                 raise Refused("Move the items of this group first. Only an empty group can be removed.")
-            self._keep_group(db, key, group["title"], True, person)
+            self._keep_group(db, group | {"removed": True}, person)
+
+    def add_source(self, source: Source, person: Person, volumes: int = 0) -> str:
+        """A new source. volumes: for a book, how many parts to make, one for each volume."""
+        check_source(source)
+        if volumes and source.type != "Book":
+            raise Refused("Only a book has volumes.")
+        with self._open() as db:
+            key = self._new_group(db, asdict(source), person)
+            if volumes:
+                self._add_parts(db, key, numbered("Volume", 1, volumes), person)
+        return key
+
+    def change_source(self, key: str, source: Source, person: Person) -> None:
+        """Change what is said about a source, or make a group that people added into a source."""
+        check_source(source)
+        with self._open() as db:
+            groups = self._groups(db)
+            group = self._own_group(key, groups)
+            if key in SECTIONS:
+                raise Refused("This group cannot be a source.")
+            self._fresh_title(source.title, groups, key)
+            if any(group[name] != value for name, value in asdict(source).items()):
+                self._keep_group(db, group | asdict(source), person)
+            self._ensure_whole(db, key, person)
+
+    def add_parts(self, key: str, names: list[str], person: Person) -> list[str]:
+        """Add parts to a source, by their names: chapters, volumes, episodes. All of them or none."""
+        with self._open() as db:
+            return self._add_parts(db, key, names, person)
+
+    def _add_parts(self, db: sqlite3.Connection, key: str, names: list[str], person: Person) -> list[str]:
+        names = [name.strip() for name in names if name.strip()]
+        group = self._own_group(key, self._groups(db))
+        if not group["type"]:
+            raise Refused("There is no such source.")
+        if not 0 < len(names) <= PARTS_AT_ONCE:
+            raise Refused(f"Add from 1 to {PARTS_AT_ONCE} parts at once.")
+        texts = [f"{group['title']}: {name}" for name in names]
+        if any(len(text) > 500 for text in texts):
+            raise Refused("The name of a part is too long.")
+        there = {p.item.what.casefold() for p in parts_of(key, self._all(db)[0])[0]}
+        again = [name for name, text in zip(names, texts, strict=True) if text.casefold() in there]
+        if again or len({text.casefold() for text in texts}) < len(texts):
+            raise Refused(f"Some of these parts are there already, or are named twice: {', '.join(again[:5]) or 'see the list'}.")
+        added = [self._add(db, Item("Piece of work", key, text, "", ""), person) for text in texts]
+        self._ensure_whole(db, key, person)
+        return added
+
+    def _add(self, db: sqlite3.Connection, item: Item, person: Person, submitter: str | None = None, whole: bool = False) -> str:
+        count = db.execute("select count(*) from versions where action = 'add'").fetchone()[0]
+        if count >= ITEMS_LIMIT:
+            raise Refused("The board is full.")
+        no = f"N{count + 1}"
+        self._keep(db, Piece(no, item, State("Open"), whole=whole), "add", person, submitter)
+        return no
+
+    def _ensure_whole(self, db: sqlite3.Connection, key: str, person: Person) -> None:
+        """A source with a second part gets its piece that compiles the whole of it."""
+        group = self._groups(db)[key]
+        if not group["type"] or group["removed"]:
+            return
+        parts, whole = parts_of(key, self._all(db)[0])
+        if len(parts) > 1 and whole is None:
+            self._add(db, Item("Piece of work", key, f"{group['title']}: {WHOLE}", WHOLE_WHERE, ""), person, whole=True)
 
     def _check_group(self, db: sqlite3.Connection, key: str) -> None:
         groups = self._groups(db)
@@ -361,11 +512,8 @@ class Board:
         submitter = None if submitted_by == person.name else self._submitter(submitted_by, person)
         with self._open() as db:
             self._check_group(db, item.section)
-            count = db.execute("select count(*) from versions where action = 'add'").fetchone()[0]
-            if count >= ITEMS_LIMIT:
-                raise Refused("The board is full.")
-            no = f"N{count + 1}"
-            self._keep(db, Piece(no, item, State("Open")), "add", person, submitter)
+            no = self._add(db, item, person, submitter)
+            self._ensure_whole(db, item.section, person)
         return no
 
     def change(self, no: str, item: Item, version: int, person: Person, submitted_by: str = "", keep_attack: bool = False) -> None:
@@ -378,11 +526,14 @@ class Board:
             if keep_attack:
                 item = replace(item, attack=piece.item.attack)
             if item.section != piece.item.section:
+                if piece.whole:
+                    raise Refused("This piece compiles its source, so it stays with it.")
                 self._check_group(db, item.section)
             if submitter == (piece.by or self._lead()):
                 submitter = None  # as it was
             if piece.item != item or submitter:
                 self._keep(db, replace(piece, item=item), "edit", person, submitter)
+                self._ensure_whole(db, item.section, person)
 
     def restore(self, no: str, version: int, person: Person) -> None:
         with self._open() as db:
@@ -393,6 +544,7 @@ class Board:
             if item is None:
                 raise Refused("There is no such version.")
             self._keep(db, replace(piece, item=item), "restore", person)
+            self._ensure_whole(db, item.section, person)
 
     def mark(self, no: str, action: str, person: Person) -> None:
         """Remove an item, or bring it back."""
@@ -404,7 +556,17 @@ class Board:
                 raise Refused(f"{names[holder]} is working on this, so it cannot be removed now.")
             if action not in ("remove", "bring_back"):
                 raise Refused("Unknown step.")
+            if piece.whole:
+                self._check_whole(db, piece, action)
             self._keep(db, replace(piece, removed=action == "remove"), action, person)
+            self._ensure_whole(db, piece.item.section, person)
+
+    def _check_whole(self, db: sqlite3.Connection, piece: Piece, action: str) -> None:
+        parts, whole = parts_of(piece.item.section, self._all(db)[0])
+        if action == "remove" and len(parts) > 1:
+            raise Refused("The board keeps this piece while its source has more than one part.")
+        if action == "bring_back" and whole and whole.no != piece.no:
+            raise Refused("This source has such a piece already.")
 
     def act(self, no: str, action: str, note: str, person: Person, seen: int | None = None, seen_file: int | None = None) -> None:
         """seen and seen_file are what the person was looking at; a check counts only for the text and the files as they are now."""
@@ -425,6 +587,9 @@ class Board:
             if piece.state.status == "Needs checking" and action in ("take", "checked") and piece.state.holder in (None, person.email):
                 other_checker(piece, person)
             new = next_state(action, piece.state, person, names)
+            starting = action == "ready" or (action == "take" and piece.state.status == "Open")
+            if piece.whole and starting and not all_indexed(parts_of(piece.item.section, self._all(db)[0])[0]):
+                raise Refused("This waits for the other parts: they have to be indexed first.")
             db.execute(
                 "insert into steps (piece, action, status, holder, email, name, note, agent, version, last_file, at) values (?,?,?,?,?,?,?,?,?,?,?)",
                 (no, action, new.status, new.holder, person.email, person.name, note, person.agent, piece.version, piece.last_file, now()),
@@ -488,17 +653,23 @@ class Board:
 
     def pieces(self, viewer: Person | None = None) -> list[dict[str, Any]]:
         """Every piece as it is now, for people who are signed in. Emails are left out."""
+        return self.view(viewer)[0]
+
+    def view(self, viewer: Person | None = None) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+        """The pieces and the groups as they are at one moment."""
         with self._open() as db:
             pieces, names = self._all(db)
+            groups = self._with_state(self._groups(db), pieces)
         me = viewer.email if viewer else ""
         lead = self._lead()
+        waiting = {p.no for p in pieces.values() if waits(p, pieces)}
         return [
-            {"no": p.no, **asdict(p.item), "status": p.state.status}
+            {"no": p.no, **asdict(p.item), "status": p.state.status, "whole": p.whole, "waits": p.no in waiting}
             | {"holder": names[p.state.holder] if p.state.holder else None, "done_by": names[p.state.worker] if p.state.worker else None}
             | {"mine": p.state.holder == me, "my_work": p.state.worker == me, "by": p.by or lead, "changed_by": p.changed_by, "version": p.version}
             | {"new": is_new(p), "changed": changed(p), "removed": p.removed, "comments": p.comments, "files": p.files, "last_file": p.last_file, "at": p.at}
             for p in pieces.values()
-        ]
+        ], groups
 
     def history(self, no: str, viewer: Person | None = None) -> dict[str, list[dict[str, Any]]]:
         """What was said and done, and every version of the text; newest first."""
@@ -521,9 +692,10 @@ class Board:
         with self._open() as db:
             pieces, _ = self._all(db)
             groups = self._groups(db)
-        road["groups"] = [{"key": g["key"], "title": g["title"]} for g in groups.values() if not g["removed"] or any(p.item.section == g["key"] and not p.removed for p in pieces.values())]
+        used = {p.item.section for p in pieces.values() if not p.removed}
+        road["groups"] = [{name: g[name] for name in ("key", "title", *SOURCE_FIELDS, "state")} for g in self._with_state(groups, pieces) if not g["removed"] or g["key"] in used]
         road["pieces"] = [
-            {"no": p.no, "what": p.item.what, "where": p.item.where, "status": p.state.status, "section": p.item.section} | ({"link": p.item.link} if p.item.link else {}) | ({"attack": p.item.attack} if p.item.attack else {}) | ({"new": True} if is_new(p) else {}) | ({"changed": True} if changed(p) else {})
+            {"no": p.no, "what": p.item.what, "where": p.item.where, "status": p.state.status, "section": p.item.section} | ({"link": p.item.link} if p.item.link else {}) | ({"attack": p.item.attack} if p.item.attack else {}) | ({"new": True} if is_new(p) else {}) | ({"changed": True} if changed(p) else {}) | ({"whole": True} if p.whole else {}) | ({"waits": True} if waits(p, pieces) else {})
             for p in pieces.values()
             if not p.removed
         ]

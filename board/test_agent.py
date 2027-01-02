@@ -149,6 +149,30 @@ class Agent(unittest.TestCase):
         self.assertEqual(ask("/api/groups", ali, {"title": "two\nlines"})[0], 422)
         ask("/api/agents/disconnect", ali, {})
 
+    def test_an_agent_adds_a_source_with_parts_and_filters_by_it(self) -> None:
+        ali = sign_in("ali@example.com", "Test Ali")
+        kept = Kept()
+        name = f"Test source {len(ask('/api/pieces', ali)[1]['groups'])}"
+        [(refused, source), (again, _), (bad, _)] = asyncio.run(use(kept, ali, [("add_source", {"type": "Videos", "name": name}), ("add_source", {"type": "Videos", "name": name}), ("add_source", {"type": "Videos", "name": name + " x", "volumes": 2})]))
+        self.assertEqual((refused, again, bad, source["type"], source["status"], source["parts"]), (False, True, True, "Videos", "pending", 0), source)
+        key = source["key"]
+        [(refused, made), (twice, _)] = asyncio.run(use(kept, "", [("add_parts", {"source": key, "word": "Episode", "first": 1, "last": 2}), ("add_parts", {"source": key, "names": ["Episode 1"]})]))
+        self.assertEqual((refused, twice, made["source"]["parts"], len(made["added"])), (False, True, 2, 2), made)
+        [(_, changed), (_, board), (wait, why), (_, _)] = asyncio.run(use(kept, "", [("change_source", {"key": key, "about": "Talks"}), ("read_board", {"source": name}), ("take_item", {"no": "N1"}), ("read_board", {"source": key})]))
+        self.assertEqual((changed["about"], changed["type"], changed["title"]), ("Talks", "Videos", name))
+        whole = next(i for i in board["items"] if i["whole"])
+        self.assertEqual(([g["key"] for g in board["groups"]], board["count"], whole["waits"]), ([key], 3, True))
+        first = next(i for i in board["items"] if not i["whole"])
+        [(refused, why), (_, _), (_, after)] = asyncio.run(use(kept, "", [("take_item", {"no": whole["no"]}), ("take_item", {"no": first["no"]}), ("read_board", {"source": key})]))
+        self.assertTrue(refused)
+        self.assertIn("waits for the other parts", why)
+        self.assertEqual(after["groups"][0]["people"], [{"name": "Test Ali", "parts": [first["no"]]}])
+        ask(f"/api/pieces/{first['no']}", ali, {"action": "give_back"})
+        for item in sorted(board["items"], key=lambda i: i["whole"]):
+            ask(f"/api/pieces/{item['no']}/remove", ali, {})
+        self.assertEqual(ask(f"/api/groups/{key}/remove", ali, {})[0], 200)
+        ask("/api/agents/disconnect", ali, {})
+
     @unittest.skipIf(os.environ.get("CHECKLIST_NO_LIBRARY"), "asks the real library, which a run without it must not need")
     def test_the_library_is_passed_on(self) -> None:
         ali = sign_in("ali@example.com", "Test Ali")

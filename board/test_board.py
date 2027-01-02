@@ -3,11 +3,12 @@ import json
 import sqlite3
 import tempfile
 import threading
+import time
 import unittest
 from dataclasses import replace
 from pathlib import Path
 
-from board import FILE_LIMIT, FILES_LIMIT, Board, Item, Person, Refused
+from board import FILE_LIMIT, FILES_LIMIT, PARTS_AT_ONCE, Board, Item, Person, Refused, Source, numbered
 
 ALI = Person("ali@example.com", "Ali")
 HASAN = Person("hasan@example.com", "Hasan")
@@ -395,7 +396,8 @@ class BoardRules(unittest.TestCase):
         no = self.board.add(replace(ITEM, section=key), HASAN)
         self.board.rename_group(key, "Lectures and talks", HASAN)
         self.assertEqual([(g["title"], g["by"]) for g in self.board.groups()][-1], ("Lectures and talks", "Ali"))
-        self.assertEqual(self.board.roadmap()["groups"][-1], {"key": key, "title": "Lectures and talks"})
+        last = self.board.roadmap()["groups"][-1]
+        self.assertEqual((last["key"], last["title"], last["type"], last["state"]), (key, "Lectures and talks", "", None))
         agent = replace(ALI, agent=True)
         for refused in (
             lambda: self.board.add_group("lectures AND talks", ALI),
@@ -480,6 +482,194 @@ class BoardRules(unittest.TestCase):
         self.board.act(no, "take", "", HASAN)
         with self.assertRaises(Refused):
             self.board.act(no, "later", "", HASAN)
+
+    # Sources
+
+    def source(self, key: str) -> dict:
+        return next(g for g in self.board.groups() if g["key"] == key)
+
+    def parts(self, key: str) -> list[dict]:
+        return [p for p in self.board.pieces() if p["section"] == key and not p["removed"]]
+
+    def move(self, no: str, *steps: tuple[str, Person]) -> None:
+        for action, person in steps:
+            piece = self.piece(no)
+            self.board.act(no, action, "", person, piece["version"], piece["last_file"])
+
+    def index(self, no: str) -> None:
+        self.move(no, ("take", ALI), ("ready", ALI))
+
+    def check(self, no: str) -> None:
+        self.move(no, ("take", HASAN), ("checked", HASAN))
+
+    def test_a_source_is_added_with_a_part_for_each_volume(self) -> None:
+        book = Source("Sample Musnad", "Book", "A writer", "Fifty volumes.", "/kalam/x/", "/chapters/a/#b-x", "Attacks Shia beliefs")
+        key = self.board.add_source(book, ALI, volumes=3)
+        found = self.source(key)
+        self.assertEqual({k: found[k] for k in ("title", "type", "author", "about", "link", "book_link", "stance", "by")}, {**vars(book), "by": "Ali"})
+        self.assertEqual([p["what"] for p in self.parts(key)], [f"Sample Musnad: Volume {n}" for n in (1, 2, 3)] + ["Sample Musnad: compile the whole book"])
+        self.assertEqual([p["whole"] for p in self.parts(key)], [False, False, False, True])
+        self.assertEqual(found["state"], {"status": "pending", "checked": False, "parts": 3, "indexed": 0, "compiling": ""})
+
+    def test_a_source_must_have_a_known_type_and_mark_and_only_a_book_has_volumes(self) -> None:
+        for source, volumes in ((Source("A thing", "Film"), 0), (Source("A thing", "Book", stance="Bad"), 0), (Source("A thing", "Videos"), 2), (Source("A thing", "Book"), PARTS_AT_ONCE + 1)):
+            with self.subTest(source=source, volumes=volumes), self.assertRaises(Refused):
+                self.board.add_source(source, ALI, volumes)
+        self.assertEqual([g for g in self.board.groups() if g["type"]], [])  # nothing half made
+        self.board.add_source(Source("A thing", "Book"), ALI)
+        with self.assertRaises(Refused):
+            self.board.add_source(Source("a THING", "Site"), HASAN)
+
+    def test_a_source_is_changed_and_renaming_keeps_its_fields(self) -> None:
+        key = self.board.add_source(Source("A channel", "Channel", about="Talks"), ALI)
+        self.board.change_source(key, Source("A blog", "Blog", about="Posts"), HASAN)
+        self.board.rename_group(key, "The blog", ALI)
+        self.assertEqual((self.source(key)["title"], self.source(key)["type"], self.source(key)["about"], self.source(key)["by"]), ("The blog", "Blog", "Posts", "Ali"))
+        with self.assertRaises(Refused):
+            self.board.change_source("O", Source("Topics", "Book"), ALI)
+
+    def test_only_a_person_removes_a_source_and_only_when_it_is_empty(self) -> None:
+        key = self.board.add_source(Source("A site", "Site"), ALI)
+        [no] = self.board.add_parts(key, ["The first page"], ALI)
+        for person in (ALI, replace(ALI, agent=True)):
+            with self.assertRaises(Refused):
+                self.board.remove_group(key, person)
+        self.board.mark(no, "remove", ALI)
+        with self.assertRaises(Refused):
+            self.board.remove_group(key, replace(ALI, agent=True))
+        self.board.remove_group(key, ALI)
+        self.assertTrue(self.source(key)["removed"])
+
+    def test_parts_are_added_by_name_or_as_a_range_all_or_none(self) -> None:
+        key = self.board.add_source(Source("A book", "Book"), ALI)
+        self.board.add_parts(key, numbered("Volume", 1, 2), ALI)
+        self.board.add_parts(key, ["  The chapter on seeing  ", "", "The chapter on justice"], HASAN)
+        self.assertEqual([p["what"] for p in self.parts(key) if not p["whole"]], ["A book: Volume 1", "A book: Volume 2", "A book: The chapter on seeing", "A book: The chapter on justice"])
+        before = len(self.board.pieces())
+        for names in ([], [" "], ["New", "volume 2"], ["Twice", "twice"], ["x" * 500], [str(n) for n in range(PARTS_AT_ONCE + 1)]):
+            with self.subTest(names=names[:2]), self.assertRaises(Refused):
+                self.board.add_parts(key, names, ALI)
+        for word, first, last in (("", 1, 2), ("Volume", 3, 2), ("Volume", 1, PARTS_AT_ONCE + 1)):
+            with self.subTest(range=(word, first, last)), self.assertRaises(Refused):
+                numbered(word, first, last)
+        self.assertEqual((len(numbered("Volume", 1, PARTS_AT_ONCE)), len(self.board.pieces())), (PARTS_AT_ONCE, before))
+        for not_a_source in ("O", "G77"):
+            with self.assertRaises(Refused):
+                self.board.add_parts(not_a_source, ["One"], ALI)
+
+    def test_the_status_of_a_source_follows_its_parts(self) -> None:
+        key = self.board.add_source(Source("A book", "Book"), ALI)
+        self.assertEqual(self.source(key)["state"]["status"], "pending")
+        [one] = self.board.add_parts(key, ["One"], ALI)
+        self.board.act(one, "take", "", ALI)
+        self.assertEqual(self.source(key)["state"]["status"], "progress")
+        self.board.act(one, "ready", "", ALI)
+        self.assertEqual(self.source(key)["state"], {"status": "indexed", "checked": False, "parts": 1, "indexed": 1, "compiling": ""})
+        self.check(one)
+        self.assertTrue(self.source(key)["state"]["checked"])
+
+    def test_a_source_gets_one_compiling_piece_with_its_second_part(self) -> None:
+        key = self.board.add_source(Source("A book", "Book"), ALI)
+        self.board.add_parts(key, ["One"], ALI)
+        self.assertFalse(any(p["whole"] for p in self.parts(key)))
+        self.board.add(replace(ITEM, section=key), HASAN)  # the old way of adding makes it too
+        self.board.add_parts(key, ["Three"], ALI)
+        [whole] = [p for p in self.parts(key) if p["whole"]]
+        self.assertEqual((whole["what"], whole["waits"], self.source(key)["state"]["parts"]), ("A book: compile the whole book", True, 3))
+        public = next(p for p in self.board.roadmap()["pieces"] if p["no"] == whole["no"])
+        self.assertEqual((public["whole"], public["waits"], public["status"]), (True, True, "Open"))
+
+    def test_a_piece_moved_into_a_source_makes_the_compiling_piece(self) -> None:
+        key = self.board.add_source(Source("A book", "Book"), ALI)
+        self.board.add_parts(key, ["One"], ALI)
+        self.board.change("Q0", replace(ITEM, section=key), 0, ALI)
+        self.assertEqual(sum(p["whole"] for p in self.parts(key)), 1)
+
+    def test_a_group_with_parts_that_becomes_a_source_gets_the_compiling_piece(self) -> None:
+        key = self.board.add_group("Lectures", ALI)
+        for _ in range(2):
+            self.board.add(replace(ITEM, section=key), ALI)
+        self.board.change_source(key, Source("Lectures", "Videos"), ALI)
+        self.assertEqual(sum(p["whole"] for p in self.parts(key)), 1)
+
+    def test_the_whole_is_compiled_only_when_all_parts_are_indexed(self) -> None:
+        key = self.board.add_source(Source("A book", "Book"), ALI, volumes=2)
+        one, two, whole = (p["no"] for p in self.parts(key))
+        for person in (ZAINAB, replace(ZAINAB, agent=True)):
+            self.assertIn("waits for the other parts", self.refused(whole, "take", "", person))
+        self.board.act(whole, "comment", "I can do this later", ZAINAB)  # read and comment at any time
+        self.index(one)
+        self.assertIn("waits", self.refused(whole, "take", "", ZAINAB))
+        self.assertEqual(self.source(key)["state"]["status"], "progress")
+        self.index(two)
+        self.assertEqual(self.source(key)["state"], {"status": "progress", "checked": False, "parts": 2, "indexed": 2, "compiling": "open"})
+        self.assertFalse(self.piece(whole)["waits"])
+        self.board.act(whole, "take", "", replace(ZAINAB, agent=True))
+        self.assertEqual(self.source(key)["state"]["compiling"], "taken")
+        self.board.act(whole, "ready", "", ZAINAB)
+        self.assertEqual((self.source(key)["state"]["status"], self.source(key)["state"]["checked"]), ("indexed", False))
+        for no in (one, two, whole):
+            self.check(no)
+        self.assertTrue(self.source(key)["state"]["checked"])
+
+    def test_a_part_added_later_holds_back_the_compiling_again(self) -> None:
+        key = self.board.add_source(Source("A book", "Book"), ALI, volumes=2)
+        one, two, whole = (p["no"] for p in self.parts(key))
+        self.index(one)
+        self.index(two)
+        self.board.act(whole, "take", "", ZAINAB)
+        self.board.add_parts(key, ["Volume 3"], ALI)
+        self.assertIn("waits", self.refused(whole, "ready", "", ZAINAB))
+        self.board.act(whole, "give_back", "", ZAINAB)
+        self.assertTrue(self.piece(whole)["waits"])
+
+    def test_the_compiling_piece_stays_with_its_source_and_goes_only_when_it_is_not_needed(self) -> None:
+        key = self.board.add_source(Source("A book", "Book"), ALI, volumes=2)
+        one, two, whole = (p["no"] for p in self.parts(key))
+        with self.assertRaisesRegex(Refused, "stays with it"):
+            self.board.change(whole, ITEM, self.piece(whole)["version"], ALI)
+        with self.assertRaises(Refused):
+            self.board.mark(whole, "remove", ALI)
+        self.board.change(whole, replace(ITEM, section=key), self.piece(whole)["version"], ALI)
+        self.assertTrue(self.piece(whole)["whole"])  # a change of the text keeps the mark
+        self.board.mark(two, "remove", ALI)
+        self.assertEqual(self.source(key)["state"]["parts"], 1)
+        self.board.mark(whole, "remove", ALI)
+        self.board.mark(two, "bring_back", ALI)
+        self.assertEqual(sum(p["whole"] for p in self.parts(key)), 1)
+        with self.assertRaisesRegex(Refused, "already"):
+            self.board.mark(whole, "bring_back", ALI)
+
+    def test_the_open_roadmap_has_the_sources_and_nothing_about_people(self) -> None:
+        key = self.board.add_source(Source("A book", "Book", "A writer"), ALI, volumes=2)
+        self.board.act(self.parts(key)[0]["no"], "take", "private note", HASAN)
+        road = self.board.roadmap()
+        group = next(g for g in road["groups"] if g["key"] == key)
+        self.assertEqual((group["type"], group["author"], group["state"]["status"]), ("Book", "A writer", "progress"))
+        for name in ("Ali", "Hasan", "private note"):
+            self.assertNotIn(name, json.dumps(road))
+
+    def test_a_board_from_before_sources_still_opens(self) -> None:
+        database = self.roadmap.with_name("old.db")
+        with sqlite3.connect(database) as db:
+            db.execute("create table groups (id integer primary key, key text not null, title text not null, removed integer not null, email text not null, name text not null, agent integer not null, at text not null)")
+            db.execute("insert into groups (key, title, removed, email, name, agent, at) values ('G1','Old group',0,'ali@example.com','Ali',0,'2026-12-30T06:00:00+00:00')")
+        db.close()
+        board = Board(self.roadmap, database)
+        group = next(g for g in board.groups() if g["key"] == "G1")
+        self.assertEqual((group["title"], group["type"], group["state"]), ("Old group", "", None))
+        board.change_source("G1", Source("Old group", "Book"), ALI)
+        self.assertEqual(Board(self.roadmap, database).groups()[-1]["type"], "Book")
+
+    def test_listing_stays_quick_with_three_thousand_items(self) -> None:
+        keys = [self.board.add_source(Source(f"Book {n}", "Book"), ALI) for n in range(25)]
+        for key in keys:
+            self.board.add_parts(key, numbered("Volume", 1, PARTS_AT_ONCE), ALI)
+        started = time.monotonic()
+        pieces, _ = self.board.view(ALI)
+        self.board.roadmap()
+        self.assertGreaterEqual(len(pieces), 3000)
+        self.assertLess(time.monotonic() - started, 2)
 
 
 if __name__ == "__main__":

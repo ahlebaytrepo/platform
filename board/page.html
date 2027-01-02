@@ -18,29 +18,47 @@
 .who span{flex:1 1 90px}
 .kalam textarea{width:100%;font:16px/1.4 inherit;font-family:inherit;padding:8px 12px;border:1px solid var(--dim);border-radius:4px;background:var(--bg);color:var(--ink)}
 .top{display:flex;align-items:center;gap:12px}.top h1{font-size:28px}#about-open{border-radius:50%;width:44px;min-height:44px;padding:0;font-family:Georgia,serif;font-style:italic;font-size:20px;border:0;background:var(--tint)}
-.page.kalam{padding-top:14px}.top+.who{margin-top:4px;gap:0 16px;color:var(--dim);font-size:16px}
+.page.kalam{padding:14px max(16px,calc((100vw - 1100px)/2)) 56px}.top+.who{margin-top:4px;gap:0 16px;color:var(--dim);font-size:16px}
 .find{display:flex;flex-wrap:wrap;gap:8px}.find input{flex:1 1 220px;min-width:0}
 .read h2{margin-top:0}.read h3{margin-top:18px}.read li{margin-top:8px}.kalam dialog form.shut{position:sticky;top:-18px;z-index:1;display:flex;justify-content:flex-end;margin:0;padding:6px 0;background:var(--bg)}
-.finder{display:grid;gap:10px;margin-top:10px}.finder>*{min-width:0}@media(max-width:600px){#chips{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:4px 16px;scrollbar-width:none}#chips button{flex:none}}.finder details>div{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
-.finder summary,.item summary{cursor:pointer;color:var(--mark);padding:8px 0}
+.finder{display:grid;gap:4px;margin-top:10px}.finder>*{min-width:0}.chips{margin-top:0}@media(max-width:600px){.chips{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:4px 16px;scrollbar-width:none}.chips button{flex:none}}.kalam .chips button{border-radius:22px;border-color:var(--dim);color:var(--ink);font-weight:400}.kalam .chips button[aria-pressed=true]{background:var(--cloth);border-color:var(--cloth);color:var(--on);font-weight:700}
+.label{font-size:14px;color:var(--dim);margin-top:10px}.finder select{min-height:44px;max-width:100%}
+.finder summary,.item summary{cursor:pointer;color:var(--mark);padding:10px 0;min-height:44px}
 #count{color:var(--dim);font-size:16px;margin-top:10px}
+.srcs{display:grid;gap:12px;margin-top:12px}@media(min-width:700px){.srcs{grid-template-columns:1fr 1fr;align-items:start}}
+.kalam #lists h2{font-size:24px;margin-top:28px}
+.src{border:1px solid var(--rule);border-radius:8px;padding:12px 14px;overflow-wrap:anywhere;scroll-margin-top:12px;min-width:0}
+.row1{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.type{font-size:13px;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:.04em;margin-inline-end:auto}
+.pill{font-size:13px;border:1px solid var(--mark);color:var(--mark);border-radius:99px;padding:0 10px;max-width:100%}
+.pill.progress{background:var(--mark);color:var(--bg);font-weight:700}.pill.pending{border-color:var(--dim);color:var(--dim)}
+.kalam .src h3{margin-top:6px}.kalam .src p{margin-top:4px}.sub,.about{font-size:15px;color:var(--dim);line-height:1.4}
+.clip{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.person{display:flex;align-items:center;gap:8px;margin-top:8px;padding:4px 12px 4px 4px;border-radius:22px;background:var(--cloth);color:var(--on);font-weight:700;font-size:15px;width:fit-content;max-width:100%}
+.person i{font-style:normal;width:30px;height:30px;border-radius:50%;background:#f4e3c8;color:#231417;display:grid;place-items:center;font-size:13px;flex:none}
+.tag{display:inline-block;margin-top:8px;font-size:13px;font-weight:700;padding:1px 10px;border-radius:4px;background:var(--tint);border-inline-start:4px solid light-dark(#7c1f33,#d9788d)}
+.meter{display:block;height:8px;border-radius:4px;background:var(--tint);overflow:hidden;margin-top:4px}.meter i{display:block;height:100%;background:var(--mark)}
+.links{display:flex;flex-wrap:wrap;gap:0 20px}.links a{display:flex;align-items:center;min-height:44px;font-weight:700}
+.parts-box>summary,.group>summary{cursor:pointer}.parts-box>summary{color:var(--mark);padding:10px 0;min-height:44px}
+.item.whole>summary b{font-size:13px}
 .group{border-top:2px solid var(--rule);margin-top:6px}.group>summary{cursor:pointer;padding:14px 0;font-weight:700;font-size:20px}
 .group>summary small{font-weight:400}
-.with-plus{position:relative}.with-plus>.group>summary{padding-inline-end:56px}.kalam button.plus{position:absolute;top:12px;inset-inline-end:0;width:44px;padding:0;font-size:24px;line-height:1}#add-group{margin-top:14px}
+.closed{margin-top:32px}.with-plus{position:relative}.with-plus>.group>summary{padding-inline-end:56px}.kalam button.plus{position:absolute;top:12px;inset-inline-end:0;width:44px;padding:0;font-size:24px;line-height:1}#add-group{margin-top:14px}
 .item{border-top:1px solid var(--rule);scroll-margin-top:12px}
-.item>summary{display:grid;grid-template-columns:2.6em minmax(0,1fr);gap:2px 8px;padding:10px 0;color:var(--ink);list-style:none}
+.item>summary{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:2px 8px;padding:10px 0;color:var(--ink);list-style:none}
 .item>summary::-webkit-details-marker{display:none}
 .item>summary small{grid-column:2}.item>summary em{font-style:normal;color:var(--mark);font-weight:700}
 .item[open]>summary{font-weight:700}.item[open]>summary small{font-weight:400}
 .inside{padding:0 0 16px;border-inline-start:3px solid var(--rule);padding-inline-start:12px;overflow-wrap:anywhere}
 .inside p{margin-top:6px}.said{white-space:pre-line}.said b{display:block;font-size:15px;color:var(--dim)}
-#start summary{cursor:pointer;color:var(--mark);padding:8px 0;font-weight:700}#start li{margin-top:6px}#start .copy{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:6px}#start .copy code{flex:1 1 100%;overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:10px 12px;user-select:all}
-#take-part summary{cursor:pointer;color:var(--mark);padding:8px 0;font-weight:700}#take-part .copy{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}#take-part .copy code{flex:1 1 220px;background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:10px 12px;user-select:all}#take-part code{overflow-wrap:anywhere}#take-part li{margin-top:8px}
+#start summary{cursor:pointer;color:var(--mark);padding:10px 0;min-height:44px;font-weight:700}#start li{margin-top:6px}#start .copy{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:6px}#start .copy code{flex:1 1 100%;overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:10px 12px;user-select:all}
+#take-part summary{cursor:pointer;color:var(--mark);padding:10px 0;min-height:44px;font-weight:700}#take-part .copy{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}#take-part .copy code{flex:1 1 220px;background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:10px 12px;user-select:all}#take-part code{overflow-wrap:anywhere}#take-part li{margin-top:8px}
 .version{border-top:1px solid var(--rule);padding:8px 0}
 #message:not(:empty){position:sticky;top:0;z-index:1;background:var(--tint);border-inline-start:5px solid var(--mark);padding:10px 14px;margin-top:14px}
 dialog.read:not([open]){display:none}dialog.read[open]{display:block}dialog{width:min(560px,calc(100vw - 24px));border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);padding:18px}
-dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog::backdrop{background:rgba(0,0,0,.5)}.kalam dialog:not(.read) h2{margin-top:0}.kalam dialog [role=alert]:empty{margin:0}
 .kalam dialog form{display:grid;gap:12px;border:0;padding:0;margin:12px 0 0}
+.kalam dialog select,.kalam dialog input,.kalam dialog textarea{min-height:44px;width:100%;max-width:100%}.kalam fieldset{display:grid;gap:12px;border:0;padding:0;margin:0;min-width:0}.kalam fieldset:disabled{display:none}
 </style>
 </head>
 <body>
@@ -55,32 +73,38 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <li>Give this to your agent, such as Claude:
 <div class="copy"><code id="start-message">Please set yourself up for the Kalam board. The steps are at <span id="start-link"></span></code><button type="button" id="start-copy" data-copy="start-message">Copy</button></div></li>
 <li>When it asks, sign in with the Google account that was invited, and press <b>Allow</b>.</li>
-<li>Pick a part of a book below, and tell your agent its number, such as M1.</li>
+<li>Pick a source below, show its parts, and tell your agent the number of one, such as M1. Several people can work on one source, each on their own parts.</li>
 <li>It records every argument there. Read its passages yourself.</li>
 <li>Then send it for checking. Another person checks it.</li>
 </ol>
 </details>
 <div id="board" hidden>
 <div class="finder">
-<div class="find"><input id="q" type="search" autocomplete="off" aria-label="Search the board" placeholder="Search: a word, a verse, a book or a name"><button id="add" class="main" hidden>Add an item</button></div>
-<div class="chips" id="chips" role="group" aria-label="Show"></div>
-<details id="more"><summary>More filters</summary><div>
-<label>Group<select id="section"></select></label>
-<label>Kind<select id="kind"></select></label>
-<label class="people">Submitted by<select id="by"></select></label>
-<label class="people">Worked on by<select id="with"></select></label>
-</div></details>
+<div class="find"><input id="search" type="search" autocomplete="off" aria-label="Search the board" placeholder="Search: a book, a word, a verse or a name"><button type="button" id="add-source" class="main" hidden>Add a source</button></div>
+<div class="label">Type</div><div class="chips" id="types" role="group" aria-label="Type"></div>
+<div class="label">Status</div><div class="chips" id="statuses" role="group" aria-label="Status"></div>
+<label id="show-label" hidden>Show<select id="show"><option value="">Everything</option><option value="mine">Picked up by me</option><option value="sent">Submitted by me</option><option value="check">To check</option><option value="removed">Removed</option></select></label>
 </div>
 <p id="count" role="status"></p>
 <div id="lists"></div>
-<button type="button" id="add-group" hidden>+ Add a group</button>
 </div>
 <dialog id="about" class="read" aria-label="About this board">
 <form method="dialog" class="shut"><button>Close</button></form>
 <h2>About this board</h2>
 <p>The plan for gathering the arguments of Kalam from their sources, to reach one clear Shia position on each question. It grows as people work on it.</p>
-<h3>How the work is built up</h3>
-<p>The work goes book by book: one person takes a part of a book, and records every argument in it, on any topic. The topics then come out of the books; until then they wait at the end of the board. There are four steps, and the plan is to index all of them over time.</p>
+<h3>Source by source</h3>
+<p>The board is a list of sources: books, channels, blogs, sites, video series, papers and writers. Each is worked in parts, such as a volume, a chapter, a juz or an episode. Several people can work on one source, each on their own parts. The whole part is read, and every argument in it is recorded, on any topic. The topics then come out of the sources; until then they wait at the end of the board.</p>
+<p>When a source has more than one part, one more piece compiles the whole of it. It can be taken when all the other parts are indexed.</p>
+<h3>Five sections of each research page</h3>
+<ol>
+<li>About the source</li>
+<li>Claims and logical arguments, by topic</li>
+<li>Attacks and responses, by topic</li>
+<li>Style of argumentation</li>
+<li>Sources used: the Quran, Shia books and Bakri books</li>
+</ol>
+<h3>Four steps</h3>
+<p>The plan is to index all of these over time.</p>
 <ol>
 <li><b><a href="#quran">The arguments of Allah</a></b> in the Holy Quran.</li>
 <li><b><a href="#ahlul-bait">The arguments of the Prophet (s.a.w.a.) and the Ahlul Bait (a.s.)</a></b> in the Noble Sunnah.</li>
@@ -88,7 +112,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <li><b><a href="#platforms">The arguments of Shia scholars on other platforms</a></b>, such as YouTube, blogs, articles, WhatsApp and Telegram.</li>
 </ol>
 <p>For every argument we record its style and the attack or claim it responds to, with who made it and where that is known. If the source does not say what it answers, we write that, and do not guess.</p>
-<p>Beside them, the <b><a href="#attacks">attacks on Shia beliefs</a></b> are compiled: from Bakris, from the Batris and others who join love of Ali (a.s.) with love of Abu Bakr and Umar, and from reformist movements. Each is given in the words of its author, with book and page, and with links to the answers. Attacks on the Holy Quran by writers whose main debate is with Bakris are recorded too, but not answered here.</p>
+<p>Beside them, the <b><a href="#attacks">sources that attack Shia beliefs</a></b> are compiled: from Bakris, from the Batris and others who join love of Ali (a.s.) with love of Abu Bakr and Umar, and from reformist movements. Each is given in the words of its author, with book and page, and with links to the answers. Attacks on the Holy Quran by writers whose main debate is with Bakris are recorded too, but not answered here.</p>
 <p>From the four steps, one Shia position is written on each question, when a person has checked every entry it uses. A question does not wait for the others.</p>
 <details class="group"><summary>An example, and how each argument is recorded</summary>
 <h3>One argument, followed through</h3>
@@ -112,11 +136,36 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <div id="take-part-text"></div>
 </dialog>
 <dialog id="group" aria-labelledby="group-title">
-<h2 id="group-title"></h2>
+<h2 id="group-title">Rename the group</h2>
 <form id="group-fields">
 <label>Its name, in a few words<input id="group-name" minlength="3" maxlength="100" required></label>
 <p id="group-problem" role="alert"></p>
-<div class="steps"><button type="submit" class="main">Save</button><button type="button" id="group-cancel">Cancel</button></div>
+<div class="steps"><button type="submit" class="main">Save</button><button type="button" data-close="group">Cancel</button></div>
+</form>
+</dialog>
+<dialog id="source" aria-labelledby="source-title">
+<h2 id="source-title"></h2>
+<form id="source-fields">
+<label>Its name<input name="title" minlength="3" maxlength="100" required></label>
+<label>Type<select name="type"></select></label>
+<label>Author, if known<input name="author" maxlength="200"></label>
+<label>About it, in a sentence or two<textarea name="about" rows="3" maxlength="500"></textarea></label>
+<label>Does it attack?<select name="stance"><option value="">No mark</option><option>Attacks Shia beliefs</option><option>Attacks the Holy Quran</option></select></label>
+<label>Research page, if there is one<input name="link" inputmode="url" maxlength="500" pattern="(https?://[^\s\\]+|/[^\/\s\\][^\s\\]*)" title="A web address that starts with https://"></label>
+<label>Its entry in Key Books, if there is one<input name="book_link" inputmode="url" maxlength="500" pattern="(https?://[^\s\\]+|/[^\/\s\\][^\s\\]*)" title="A web address that starts with https://"></label>
+<label id="volumes">Number of volumes, to make one part for each (0 for none)<input name="volumes" type="number" min="0" max="120" value="0"></label>
+<p id="source-problem" role="alert"></p>
+<div class="steps"><button type="submit" class="main">Save</button><button type="button" data-close="source">Cancel</button></div>
+</form>
+</dialog>
+<dialog id="parts" aria-labelledby="parts-title">
+<h2 id="parts-title"></h2>
+<form id="parts-fields">
+<label>How<select id="how-parts"><option value="list">Names, such as chapters</option><option value="range">A range, such as volumes</option></select></label>
+<fieldset id="by-list"><label>One name on each line, at most 120<textarea name="names" rows="6" required></textarea></label></fieldset>
+<fieldset id="by-range" disabled><label>Word<input name="word" maxlength="30" value="Volume" required></label><label>From<input name="first" type="number" min="0" max="100000" value="1" required></label><label>To<input name="last" type="number" min="0" max="100000" required></label></fieldset>
+<p id="parts-problem" role="alert"></p>
+<div class="steps"><button type="submit" class="main">Add</button><button type="button" data-close="parts">Cancel</button></div>
 </form>
 </dialog>
 <dialog id="form" aria-labelledby="form-title">
@@ -130,7 +179,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <label>Link, if there is one<input name="link" type="text" inputmode="url" maxlength="500" pattern="(https?://[^\s\\]+|/[^\/\s\\][^\s\\]*)" title="A web address that starts with https://" placeholder="https://"></label>
 <label id="submitter">Submitted by<select name="submitted_by"></select></label>
 <p id="problem" role="alert"></p>
-<div class="steps"><button type="submit" class="main">Save</button><button type="button" id="cancel">Cancel</button></div>
+<div class="steps"><button type="submit" class="main">Save</button><button type="button" data-close="form">Cancel</button></div>
 </form>
 </dialog>
 </main>

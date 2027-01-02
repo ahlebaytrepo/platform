@@ -117,6 +117,51 @@ class WhoMayEnter(unittest.TestCase):
         status, answer = ask("/roadmap.json")
         self.assertEqual((status, set(answer)), (200, {"groups", "updated", "pieces", "finds", "topics", "skill"}))
 
+    def test_a_source_is_added_given_parts_and_compiled_only_at_the_end(self) -> None:
+        ali = sign_in("ali@example.com", "Test Ali")
+        name = f"A test book {len(ask('/api/pieces', ali)[1]['groups'])}"
+        status, answer = ask("/api/sources", ali, {"title": name, "type": "Book", "volumes": 2})
+        self.assertEqual(status, 200, answer)
+        key = answer["added"]
+
+        def parts(answer: dict) -> list[dict]:
+            return [p for p in answer["pieces"] if p["section"] == key and not p["removed"]]
+
+        def source(answer: dict) -> dict:
+            return next(g for g in answer["groups"] if g["key"] == key)
+
+        one, two, whole = parts(answer)
+        self.assertEqual((source(answer)["state"]["parts"], whole["whole"], whole["waits"]), (2, True, True))
+        status, refused = ask(f"/api/pieces/{whole['no']}", ali, {"action": "take"})
+        self.assertEqual((status, "waits" in refused["detail"]), (409, True))
+        answer = ask(f"/api/sources/{key}/parts", ali, {"names": ["A chapter"]})[1]
+        self.assertEqual(parts(answer)[-1]["what"], f"{name}: A chapter")
+        answer = ask(f"/api/sources/{key}/parts", ali, {"word": "Volume", "first": 3, "last": 4})[1]
+        self.assertEqual(source(answer)["state"]["parts"], 5)
+        answer = ask(f"/api/sources/{key}", ali, {"title": name, "type": "Book", "about": "Changed"}, "PUT")[1]
+        self.assertEqual(source(answer)["about"], "Changed")
+        public = next(g for g in ask("/roadmap.json")[1]["groups"] if g["key"] == key)
+        self.assertEqual((public["type"], public["state"]["parts"]), ("Book", 5))
+        for path, body, method in (
+            ("/api/sources", {"title": name, "type": "Film"}, None), ("/api/sources", {"title": "Bad link", "type": "Book", "link": "javascript:alert(1)"}, None),
+            ("/api/sources", {"title": "Too many", "type": "Book", "volumes": 121}, None), (f"/api/sources/{key}", {"title": name, "type": "Book", "book_link": "//x"}, "PUT"),
+            (f"/api/sources/{key}/parts", {"names": ["x"] * 121}, None), (f"/api/sources/{key}/parts", {"names": ["two\nlines"]}, None),
+        ):
+            with self.subTest(path=path, body=str(body)[:60]):
+                self.assertEqual(ask(path, ali, body, method)[0], 422)
+        for body in ({"word": "Volume", "first": 1, "last": 500}, {"names": ["Volume 1"]}, {}):
+            with self.subTest(body=body):
+                self.assertEqual(ask(f"/api/sources/{key}/parts", ali, body)[0], 409)
+        stranger = sign_in("stranger@example.com", "Test Stranger")
+        for token, status in (("", 401), (stranger, 403)):
+            for path, method in (("/api/sources", "POST"), (f"/api/sources/{key}", "PUT"), (f"/api/sources/{key}/parts", "POST")):
+                self.assertEqual(ask(path, token, {"title": "Nobody", "type": "Book"}, method)[0], status)
+        for p in parts(ask("/api/pieces", ali)[1]):
+            if not p["whole"]:
+                ask(f"/api/pieces/{p['no']}/remove", ali, {})
+        ask(f"/api/pieces/{whole['no']}/remove", ali, {})
+        self.assertEqual(ask(f"/api/groups/{key}/remove", ali, {})[0], 200)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -15,7 +15,7 @@ from board import FILE_LIMIT, NOTE_LIMIT, Board, Person, Refused
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
-from forms import Text, Title
+from forms import NewSource, Parts, SourceText, Text, Title
 from mcp.server.auth.routes import build_metadata, create_protected_resource_routes
 from mcp.server.auth.settings import ClientRegistrationOptions, RevocationOptions
 from mcp.server.transport_security import TransportSecuritySettings
@@ -153,7 +153,8 @@ def config() -> dict[str, Any]:
 
 @app.get(BASE + "/api/pieces")
 def pieces(person: SignedIn) -> dict[str, Any]:
-    return {"you": person.name, "agents": access.connected(person.email), "pieces": board.pieces(person), "groups": board.groups()} | ({"members": list(members())} if person.lead else {})
+    every, groups = board.view(person)
+    return {"you": person.name, "agents": access.connected(person.email), "pieces": every, "groups": groups} | ({"members": list(members())} if person.lead else {})
 
 
 @app.get(BASE + "/api/pieces/{no}/history")
@@ -186,6 +187,23 @@ def rename_group(key: str, given: Title, person: SignedIn) -> dict[str, Any]:
 @app.post(BASE + "/api/groups/{key}/remove")
 def remove_group(key: str, person: SignedIn) -> dict[str, Any]:
     board.remove_group(key, person)
+    return pieces(person)
+
+
+@app.post(BASE + "/api/sources")
+def add_source(given: NewSource, person: SignedIn) -> dict[str, Any]:
+    return {"added": board.add_source(given.source(), person, given.volumes)} | pieces(person)
+
+
+@app.put(BASE + "/api/sources/{key}")
+def change_source(key: str, given: SourceText, person: SignedIn) -> dict[str, Any]:
+    board.change_source(key, given.source(), person)
+    return pieces(person)
+
+
+@app.post(BASE + "/api/sources/{key}/parts")
+def add_parts(key: str, given: Parts, person: SignedIn) -> dict[str, Any]:
+    board.add_parts(key, given.all_names(), person)
     return pieces(person)
 
 
