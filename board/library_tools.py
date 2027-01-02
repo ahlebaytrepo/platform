@@ -26,7 +26,7 @@ def add(server: MCPServer, allow: Callable[[str], object], full_books: bool) -> 
     @server.tool(annotations=READ, structured_output=False)
     async def search_library(
         query: Annotated[str, Field(description="Words or a phrase, Arabic first", min_length=1, max_length=300)],
-        collection: Annotated[Collection | None, Field(description="alvahy: narrations of the Ahlul Bait (a.s.) on the Quran. bakri: Bakri books and tafseers. kol: King of Links, passages from Bakri sources filed by topic. fiqh: jurisprudence. hadith: hadith books such as Behaar al-Anwaar. quran: verses. duas: duas and ziyaraat, by title. Leave it out to search alvahy, bakri, kol and fiqh together")] = None,
+        collection: Annotated[Collection | None, Field(description="alvahy: narrations of the Ahlul Bait (a.s.) on the Quran. bakri: Bakri books and tafseers. kol: King of Links, passages from Bakri sources filed by topic. fiqh: jurisprudence. hadith: hadith books such as Behaar al-Anwaar. quran: verses. duas: duas and ziyaraat, by title. Leave it out to search alvahy, bakri, kol and fiqh together: that leaves out hadith, so search with collection hadith as well")] = None,
         limit: Annotated[int, Field(ge=1, le=20)] = 10,
         start: Annotated[int, Field(description="Skip this many results", ge=0, le=9900)] = 0,
     ) -> str:
@@ -77,6 +77,6 @@ def add_books(server: MCPServer, allow: Callable[[str], object]) -> None:
         limit: Annotated[int, Field(ge=1, le=100)] = 30,
         start: Annotated[int, Field(description="Skip this many matches", ge=0, le=5000)] = 0,
     ) -> dict[str, Any]:
-        """Grep the words inside the books: every page of the books that find_book gives. A line is a paragraph, so a pattern does not run from one page to the next. Gives how many lines match in each book, and each match with its volume and page."""
+        """Grep the words inside the books: every page of the books that find_book gives. The Arabic word for and (و) is found with or without a space after it. A line is a paragraph, so a pattern does not run from one page to the next. Gives how many lines match in each book, and each match with its volume and page."""
         allow("grep_books")
         return await from_books(books.grep(pattern, book or [], limit, start))
